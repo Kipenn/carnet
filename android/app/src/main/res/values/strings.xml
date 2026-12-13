@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Carnet</string>
+    <string name="focus_label">Mode focus de Carnet</string>
+    <string name="focus_desc">Pendant une session Carnet en cours, les applis que tu as choisies ne s\'ouvrent plus : Carnet revient au premier plan. Carnet regarde seulement quelle appli s\'ouvre ; il ne lit pas le contenu de ton écran et n\'envoie rien.</string>
+</resources>

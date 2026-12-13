@@ -217,6 +217,24 @@
   .toggle { width: 36px; height: 20px; border-radius: 10px; background: var(--raised); border: 1px solid var(--line-strong); position: relative; flex: none; margin-left: auto; }
   .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-3); }
   .soon { color: var(--text-3); font-size: 13px; line-height: 18px; margin-top: 12px; }
+  .soon .link { font-size: 13px; }
+  .focus-card .focus-row svg.i { margin-top: 2px; color: var(--text-2); }
+  .focus-card .focus-row.on svg.i { color: var(--accent); }
+  .focus-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .focus-status { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--text-2); font-size: 13px; line-height: 18px; }
+  .focus-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+  .focus-status.live .dot { background: var(--accent); }
+  .focus-status.live { color: var(--accent); }
+  .focus-note { color: var(--text-3); font-size: 13px; line-height: 18px; margin: 12px 0 0; }
+  .link-btn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 500; cursor: pointer; }
+  .link-btn:hover { text-decoration: underline; }
+  /* Choix des applis à bloquer */
+  .apps-search { width: 100%; margin-bottom: 12px; }
+  .apps-list { max-height: min(48vh, 400px); overflow-y: auto; margin: 0 -8px; }
+  .app-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 8px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+  .app-row:hover { background: var(--raised); }
+  .app-row input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; margin: 0; }
+  .apps-empty { color: var(--text-2); font-size: 14px; margin: 12px 8px; }
   .tips { padding: 20px; color: var(--text-2); font-size: 14px; line-height: 20px; }
   .tips ol { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px; }
 
@@ -448,6 +466,17 @@
       </div>
     </div>
     <div class="dlg-foot"><button class="btn btn-secondary" value="cancel" formnovalidate>Annuler</button><button class="btn btn-primary" value="save">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-apps" aria-labelledby="dlg-apps-title">
+  <form method="dialog">
+    <div class="dlg-head"><h2 id="dlg-apps-title">Applis à bloquer</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dlg-body">
+      <input class="input apps-search" id="apps-search" type="search" placeholder="Rechercher une appli" autocomplete="off" aria-label="Rechercher une appli">
+      <div class="apps-list" id="apps-list"></div>
+    </div>
+    <div class="dlg-foot"><span class="focus-note" id="apps-count" style="margin:0 auto 0 0;align-self:center"></span><button class="btn btn-secondary" value="cancel" formnovalidate>Annuler</button><button class="btn btn-primary" value="save">Enregistrer</button></div>
   </form>
 </dialog>
 
@@ -858,14 +887,7 @@ function viewSession() {
       </div>
     </section>
     <div class="aside">
-      <section class="card focus-card">
-        <div class="focus-row">
-          ${I.shield}
-          <div><div style="font-weight:500">Bloquer les applis</div><p>Pendant la session, les applis choisies restent fermées jusqu'à la fin du chrono.</p></div>
-          <span class="toggle" aria-hidden="true"></span>
-        </div>
-        <div class="soon">Disponible dans l'appli Android</div>
-      </section>
+      <section class="card focus-card" id="focus-card">${focusCard()}</section>
       <section class="card tips">
         <h2 class="section-title" style="color:var(--text)">Une bonne session</h2>
         <ol>
@@ -1228,6 +1250,85 @@ function celebrateBook(book) {
     });
 }
 
+/* ---------- Mode focus (appli Android) ----------
+   Dans l'appli Android, window.CarnetAndroid bloque les applis choisies tant que le chrono tourne. */
+const NATIVE = window.CarnetAndroid || null;
+const APK_URL = "https://github.com/Kipenn/carnet/releases/latest/download/carnet.apk";
+function focusState() {
+  try { return JSON.parse(NATIVE.state()); } catch { return null; }
+}
+function focusSync() {
+  if (NATIVE) NATIVE.setFocus(!!timer.startedAt);
+}
+function focusCard() {
+  const head = (on, text) => `
+    <div class="focus-row${on ? " on" : ""}">
+      ${I.shield}
+      <div><div style="font-weight:500">Bloquer les applis</div><p>${text}</p></div>
+    </div>`;
+  if (!NATIVE) return head(false, "Pendant la session, les applis choisies ne s'ouvrent plus tant que le chrono tourne.") +
+    `<div class="soon">Dans l'appli Android · <a class="link" href="${APK_URL}">Télécharger l'APK</a></div>`;
+  const st = focusState();
+  if (!st) return head(false, "Le mode focus ne répond pas. Redémarre l'appli.");
+  if (!st.service) return head(false, "Android demande d'activer « Mode focus de Carnet » dans les réglages d'accessibilité. Carnet voit seulement quelle appli s'ouvre.") + `
+    <div class="focus-actions"><button class="btn btn-primary btn-sm" data-focus-settings>Activer dans les réglages</button></div>
+    <p class="focus-note">Réglage grisé ? Ouvre les <button class="link-btn" data-focus-appinfo>infos de l'appli</button>, menu ⋮, « Autoriser les paramètres restreints », puis réessaie.</p>`;
+  const n = st.blocked.length;
+  const running = !!timer.startedAt;
+  const status = !n ? "Aucune appli choisie"
+    : running ? `Actif · ${n} appli${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""}`
+    : `${n} appli${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""} dès le démarrage du chrono`;
+  return head(running && n > 0, "Tant que le chrono tourne, ouvrir une de ces applis te ramène ici. La pause les libère.") + `
+    <div class="focus-status${running && n ? " live" : ""}"><span class="dot"></span>${status}</div>
+    <div class="focus-actions"><button class="btn btn-secondary btn-sm" data-focus-apps>${n ? "Modifier la liste" : "Choisir les applis"}</button></div>`;
+}
+function refreshFocusCard() {
+  const c = document.getElementById("focus-card");
+  if (c) c.innerHTML = focusCard();
+}
+
+let appsCache = null, appsPicked = new Set();
+function openAppsDialog() {
+  if (!appsCache) { try { appsCache = JSON.parse(NATIVE.apps()); } catch { appsCache = []; } }
+  appsPicked = new Set(focusState()?.blocked || []);
+  document.getElementById("apps-search").value = "";
+  renderAppsList();
+  document.getElementById("dlg-apps").showModal();
+}
+function renderAppsList() {
+  const q = document.getElementById("apps-search").value.trim().toLowerCase();
+  // Les applis déjà choisies en premier
+  const list = appsCache
+    .filter(a => !q || a.label.toLowerCase().includes(q))
+    .sort((a, b) => (appsPicked.has(b.pkg) - appsPicked.has(a.pkg)) || a.label.localeCompare(b.label, "fr"));
+  document.getElementById("apps-list").innerHTML = list.length
+    ? list.map(a => `<label class="app-row"><input type="checkbox" data-focus-app="${esc(a.pkg)}" ${appsPicked.has(a.pkg) ? "checked" : ""}><span>${esc(a.label)}</span></label>`).join("")
+    : `<p class="apps-empty">Aucune appli ne correspond</p>`;
+  const n = appsPicked.size;
+  document.getElementById("apps-count").textContent = `${n} sélectionnée${n > 1 ? "s" : ""}`;
+}
+document.getElementById("apps-search").addEventListener("input", renderAppsList);
+document.getElementById("dlg-apps").addEventListener("change", e => {
+  const pkg = e.target.dataset.focusApp;
+  if (!pkg) return;
+  e.target.checked ? appsPicked.add(pkg) : appsPicked.delete(pkg);
+  const n = appsPicked.size;
+  document.getElementById("apps-count").textContent = `${n} sélectionnée${n > 1 ? "s" : ""}`;
+});
+document.getElementById("dlg-apps").addEventListener("close", e => {
+  if (e.target.returnValue !== "save") return;
+  NATIVE.setBlocked(JSON.stringify([...appsPicked]));
+  refreshFocusCard();
+  const n = appsPicked.size;
+  toast(n ? `${n} appli${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""} pendant les sessions` : "Plus aucune appli bloquée");
+});
+// Appelés par l'appli Android
+window.carnetBlocked = label => {
+  if (location.hash !== "#session") location.hash = "session";
+  toast(`${label} reste fermée pendant ta session`);
+};
+window.carnetResume = () => refreshFocusCard();
+
 /* ---------- Routeur ---------- */
 const ROUTES = {
   fil: { title: "Fil", render: viewFeed },
@@ -1312,6 +1413,9 @@ document.addEventListener("click", e => {
   }
   if (b.id === "add-book" || b.id === "add-book-empty") { openBookDialog(); return; }
   if (b.id === "edit-profile") { openProfileDialog(); return; }
+  if ("focusSettings" in b.dataset) { NATIVE.openAccessibilitySettings(); return; }
+  if ("focusAppinfo" in b.dataset) { NATIVE.openAppSettings(); return; }
+  if ("focusApps" in b.dataset) { openAppsDialog(); return; }
   if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); return; }
   if (b.dataset.subject) {
     timer.subject = b.dataset.subject;
@@ -1319,6 +1423,7 @@ document.addEventListener("click", e => {
     return;
   }
   const sub = document.getElementById("clock-sub");
+  if (["start", "pause", "stop", "resume", "publish"].includes(b.id)) setTimeout(() => { focusSync(); refreshFocusCard(); });
   if (b.id === "start") { timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls(); }
   if (b.id === "pause") { timer.elapsed = elapsedMs(); timer.startedAt = null; sub.textContent = "En pause"; renderControls(); }
   if (b.id === "stop") {
@@ -1429,6 +1534,7 @@ document.addEventListener("keydown", e => {
 });
 
 window.addEventListener("hashchange", render);
+focusSync();
 render();
 </script>
 </body>

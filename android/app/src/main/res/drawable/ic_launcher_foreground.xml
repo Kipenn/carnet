@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trois dos de livres sur une étagère, comme l'étagère de la semaine -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F7F4EE" android:pathData="M36,44h8v28h-8z" />
+    <path android:fillColor="#F7F4EE" android:pathData="M47,36h9v36h-9z" />
+    <path android:fillColor="#F7F4EE" android:fillAlpha="0.7" android:pathData="M59,48h8v24h-8z" />
+    <path android:fillColor="#F7F4EE" android:pathData="M32,74h44v3h-44z" />
+</vector>

@@ -1,0 +1,12 @@
+# Clé de signature Android : ne jamais publier
+.secrets/
+*.p12
+*.jks
+*.keystore
+# Fichiers de build Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+# Copiée depuis index.html au moment du build
+android/app/src/main/assets/
