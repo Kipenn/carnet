@@ -184,6 +184,7 @@
   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
   .field { display: flex; flex-direction: column; gap: 6px; }
   .field.full { grid-column: 1 / -1; }
+  .field[hidden] { display: none; }
   .field label, .field .label-like { font-size: 13px; line-height: 18px; color: var(--text-2); font-weight: 500; }
   .pages-read { display: flex; align-items: center; height: 40px; font-size: 20px; font-weight: 500; }
   .pages-read.muted { color: var(--text-3); font-size: 14px; font-weight: 400; }
@@ -296,6 +297,43 @@
   .link:hover { text-decoration: underline; }
   .section-title { display: flex; align-items: baseline; }
   .section-title .link { margin-left: auto; }
+
+  /* Mes sujets */
+  .my-subjects { padding: 8px 12px; }
+  .subj-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 4px; flex-wrap: wrap; }
+  .subj-row + .subj-row { border-top: 1px solid var(--line); }
+  .subj-name { flex: 1; min-width: 0; }
+  .subj-meta { color: var(--text-3); }
+  .subj-row .input { flex: 1; min-width: 140px; height: 32px; }
+  .subj-row .icon-btn svg.i { width: 16px; height: 16px; }
+  .subj-msg { flex: 1; min-width: 180px; font-size: 14px; line-height: 20px; color: var(--text-2); }
+  .subj-empty { margin: 12px 8px; color: var(--text-2); font-size: 14px; line-height: 20px; }
+  .btn-danger { background: #b42318; color: #fff; }
+  .btn-danger:hover { background: #9a1d14; }
+
+  /* Livre terminé */
+  .done-overlay { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgba(31, 27, 22, .4); }
+  .done-card { width: min(440px, 100%); background: var(--card); border-radius: 20px; padding: 32px 24px 24px; text-align: center; box-shadow: 0 8px 24px rgba(0, 0, 0, .08); }
+  .done-stage { position: relative; height: 216px; perspective: 900px; margin: 0 8px 24px; }
+  .done-shelf { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; border-radius: 2px; background: #b9ab95; }
+  .done-spines { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; align-items: flex-end; gap: 3px; }
+  .done-spines .spine { width: 18px; }
+  .done-spines .slot { visibility: hidden; }
+  .done-cover {
+    position: absolute; left: 50%; top: 0; width: 100px; height: 144px; margin-left: -50px;
+    transform-origin: left center; backface-visibility: hidden; padding: 14px 10px 10px 16px;
+  }
+  .done-cover .ct { font-size: 14px; line-height: 17px; -webkit-line-clamp: 5; }
+  .done-cover .ca { font-size: 12px; line-height: 14px; }
+  .done-fly { position: absolute; bottom: 4px; width: 18px; }
+  .done-kicker { color: var(--accent); font-size: 14px; line-height: 20px; font-weight: 500; }
+  .done-title { margin: 4px 0 0; font: 500 28px/34px var(--serif); }
+  .done-author { color: var(--text-2); margin-top: 2px; }
+  .done-stats { display: flex; justify-content: center; gap: 32px; margin: 20px 0 8px; }
+  .done-stats .stat { align-items: center; }
+  .done-rank { color: var(--text-3); font-size: 14px; line-height: 20px; }
+  .done-actions { display: flex; justify-content: center; gap: 8px; margin-top: 24px; flex-wrap: wrap; }
+  .done-reveal { opacity: 0; }
 
   /* Fenêtres */
   dialog {
@@ -422,6 +460,7 @@
         <div class="field full"><label for="b-author">Auteur</label><input class="input" id="b-author" maxlength="60"></div>
         <div class="field"><label for="b-subject">Sujet</label><select class="input" id="b-subject"></select></div>
         <div class="field"><label for="b-total">Nombre de pages</label><input class="input num" id="b-total" type="number" min="1" inputmode="numeric"></div>
+        <div class="field full" id="b-new-wrap" hidden><label for="b-new">Nom du nouveau sujet</label><input class="input" id="b-new" maxlength="32" placeholder="Ex. Mythologie, Cuisine, Géopolitique"></div>
         <div class="field full"><label for="b-status">Étagère</label>
           <select class="input" id="b-status"><option value="toread">À lire</option><option value="reading">En cours</option><option value="done">Terminé</option></select></div>
       </div>
@@ -457,6 +496,7 @@ const BASE_SUBJECTS = {
   code:      { label: "Programmation",         color: "#4a4f57", group: "etude" },
   medecine:  { label: "Médecine et santé",     color: "#7a3f4a", group: "etude" },
   arts:      { label: "Arts et musique",       color: "#6a5a7a", group: "etude" },
+  autre:     { label: "Autre",                 color: "#8a8178", group: "none" }, // repli quand un sujet est supprimé
 };
 const CUSTOM_COLORS = ["#7a5c3e", "#4f6d7a", "#5a6e52", "#7d4f50", "#4e5d6c", "#8a6d3b", "#566b5f", "#6b4f3a"];
 const SUBJECTS = { ...BASE_SUBJECTS };
@@ -555,11 +595,29 @@ function addCustomSubject(label, group) {
   const existing = Object.entries(SUBJECTS).find(([, s]) => s.label.toLowerCase() === label.toLowerCase());
   if (existing) return existing[0];
   const list = load("carnet.subjects", []);
-  const s = { key: "c" + Date.now(), label, group, color: CUSTOM_COLORS[list.length % CUSTOM_COLORS.length] };
+  const s = { key: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label, group, color: CUSTOM_COLORS[list.length % CUSTOM_COLORS.length] };
   save("carnet.subjects", [...list, s]);
   SUBJECTS[s.key] = { label, color: s.color, group, custom: true };
   return s.key;
 }
+function renameCustomSubject(key, label) {
+  label = label.trim();
+  if (!label) return "Le nom ne peut pas être vide";
+  const clash = Object.entries(SUBJECTS).find(([k, s]) => k !== key && s.label.toLowerCase() === label.toLowerCase());
+  if (clash) return "Ce sujet existe déjà";
+  save("carnet.subjects", load("carnet.subjects", []).map(s => s.key === key ? { ...s, label } : s));
+  SUBJECTS[key].label = label;
+  return null;
+}
+// Les sessions et livres du sujet supprimé passent dans « Autre »
+function deleteCustomSubject(key) {
+  save("carnet.subjects", load("carnet.subjects", []).filter(s => s.key !== key));
+  store.mine = store.mine.map(s => s.subject === key ? { ...s, subject: "autre" } : s);
+  store.library = store.library.map(b => b.subject === key ? { ...b, subject: "autre" } : b);
+  if (timer.subject === key) timer.subject = timer.kind === "lecture" ? "roman" : "maths";
+  delete SUBJECTS[key];
+}
+const subjectUses = key => store.mine.filter(s => s.subject === key).length + store.library.filter(b => b.subject === key).length;
 loadCustomSubjects();
 const subjectsFor = kind => Object.entries(SUBJECTS).filter(([, s]) => s.group === "both" || s.group === kind);
 const subjectOptions = selected => [["lecture", "Genres de lecture"], ["etude", "Matières"]].map(([g, l]) =>
@@ -603,6 +661,7 @@ const I = {
   lock: '<svg class="i" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
   globe: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
   pencil: '<svg class="i" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>',
+  trash: '<svg class="i" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>',
   plus: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
   shield: '<svg class="i" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
 };
@@ -914,11 +973,57 @@ function viewProfile() {
       <section>
         <h2 class="section-title">Par sujet<span class="meta">30 derniers jours</span></h2>
         <div class="card bars">${rows.map(([k, m]) => `
-          <div class="bar-row"><span>${SUBJECTS[k].label}</span><div class="track"><div class="fill" style="width:${m / max * 100}%"></div></div><span class="v num">${fmtDur(m)}</span></div>`).join("")}
+          <div class="bar-row"><span>${esc(SUBJECTS[k].label)}</span><div class="track"><div class="fill" style="width:${m / max * 100}%"></div></div><span class="v num">${fmtDur(m)}</span></div>`).join("")}
         </div>
+      </section>
+      <section>
+        <h2 class="section-title">Mes sujets</h2>
+        <div class="card my-subjects" id="my-subjects">${mySubjectsHtml()}</div>
       </section>
     </div>
   </div>`;
+}
+
+/* Gestion des sujets personnels : renommer, supprimer */
+let subjEdit = null, subjDelete = null;
+function mySubjectsHtml() {
+  const list = Object.entries(SUBJECTS).filter(([, s]) => s.custom);
+  if (!list.length) return `<p class="subj-empty">Tu n'as pas encore créé de sujet. Utilise « Nouveau sujet » au lancement d'une session ou en ajoutant un livre.</p>`;
+  return list.map(([k, s]) => {
+    const uses = subjectUses(k);
+    if (subjEdit === k) return `
+      <div class="subj-row">
+        <span class="dot" style="background:${s.color}"></span>
+        <input class="input" id="subj-input" value="${esc(s.label)}" maxlength="32" aria-label="Nouveau nom">
+        <button class="btn btn-primary btn-sm" data-subj-save="${k}">Enregistrer</button>
+        <button class="btn btn-secondary btn-sm" data-subj-cancel>Annuler</button>
+      </div>`;
+    if (subjDelete === k) return `
+      <div class="subj-row confirm">
+        <span class="subj-msg">Supprimer « ${esc(s.label)} » ?${uses ? ` ${uses} élément${uses > 1 ? "s" : ""} passer${uses > 1 ? "ont" : "a"} dans « Autre »` : ""}</span>
+        <button class="btn btn-danger btn-sm" data-subj-del-ok="${k}">Supprimer</button>
+        <button class="btn btn-secondary btn-sm" data-subj-cancel>Annuler</button>
+      </div>`;
+    return `
+      <div class="subj-row">
+        <span class="dot" style="background:${s.color}"></span>
+        <span class="subj-name">${esc(s.label)}</span>
+        <span class="subj-meta mono">${s.group === "lecture" ? "Lecture" : "Étude"} · ${uses} utilisation${uses > 1 ? "s" : ""}</span>
+        <button class="icon-btn" data-subj-edit="${k}" aria-label="Renommer ${esc(s.label)}">${I.pencil}</button>
+        <button class="icon-btn" data-subj-del="${k}" aria-label="Supprimer ${esc(s.label)}">${I.trash}</button>
+      </div>`;
+  }).join("");
+}
+function refreshMySubjects(focus) {
+  const el = document.getElementById("my-subjects");
+  if (!el) return;
+  el.innerHTML = mySubjectsHtml();
+  if (focus) { const i = document.getElementById("subj-input"); i?.focus(); i?.select(); }
+}
+function saveSubjectRename(key) {
+  const err = renameCustomSubject(key, document.getElementById("subj-input").value);
+  if (err) { toast(err); document.getElementById("subj-input").focus(); return; }
+  subjEdit = null; refreshMySubjects(); toast("Sujet renommé");
 }
 
 const SHELVES = { reading: "En cours", toread: "À lire", done: "Terminés" };
@@ -965,7 +1070,8 @@ function viewLibrary() {
 function openBookDialog() {
   const d = document.getElementById("dlg-book");
   document.getElementById("form-book").reset();
-  document.getElementById("b-subject").innerHTML = subjectOptions("roman");
+  document.getElementById("b-subject").innerHTML = subjectOptions("roman") + `<option value="__new">Nouveau sujet…</option>`;
+  document.getElementById("b-new-wrap").hidden = true;
   document.getElementById("b-status").value = libFilter;
   d.showModal();
 }
@@ -990,6 +1096,12 @@ document.getElementById("dlg-profile").addEventListener("close", e => {
   render();
   toast("Profil enregistré");
 });
+document.getElementById("form-book").addEventListener("submit", e => {
+  const newName = document.getElementById("b-new");
+  if (e.submitter?.value === "save" && document.getElementById("b-subject").value === "__new" && !newName.value.trim()) {
+    e.preventDefault(); newName.focus(); toast("Donne un nom au nouveau sujet");
+  }
+});
 document.getElementById("dlg-book").addEventListener("close", e => {
   if (e.target.returnValue !== "save") return;
   const title = document.getElementById("b-title").value.trim();
@@ -997,9 +1109,11 @@ document.getElementById("dlg-book").addEventListener("close", e => {
   if (findBook(title)) { toast("Ce livre est déjà dans ta bibliothèque"); return; }
   const status = document.getElementById("b-status").value;
   const total = Number(document.getElementById("b-total").value) || null;
+  let subject = document.getElementById("b-subject").value;
+  if (subject === "__new") subject = addCustomSubject(document.getElementById("b-new").value, "lecture") || "autre";
   store.library = [...store.library, {
     id: "b" + Date.now(), title, author: document.getElementById("b-author").value.trim(),
-    subject: document.getElementById("b-subject").value, total,
+    subject, total,
     page: status === "done" && total ? total : 0, status,
   }];
   libFilter = status;
@@ -1007,13 +1121,112 @@ document.getElementById("dlg-book").addEventListener("close", e => {
   toast(`${title} ajouté à « ${SHELVES[status]} »`);
 });
 document.addEventListener("change", e => {
+  if (e.target.id === "b-subject") {
+    const wrap = document.getElementById("b-new-wrap");
+    wrap.hidden = e.target.value !== "__new";
+    if (!wrap.hidden) document.getElementById("b-new").focus();
+    return;
+  }
   const id = e.target.dataset.status;
   if (!id) return;
   const status = e.target.value;
+  const wasDone = store.library.find(b => b.id === id)?.status === "done";
   store.library = store.library.map(b => b.id === id ? { ...b, status, page: status === "done" && b.total ? b.total : b.page } : b);
-  toast(`Déplacé dans « ${SHELVES[status]} »`);
   render();
+  if (status === "done" && !wasDone) celebrateBook(store.library.find(b => b.id === id));
+  else toast(`Déplacé dans « ${SHELVES[status]} »`);
 });
+
+/* ---------- Livre terminé : la couverture se referme et rejoint l'étagère ---------- */
+const spineHeight = b => Math.max(96, Math.min(150, 80 + (b.total || 200) / 6));
+function celebrateBook(book) {
+  const ses = mySessions().filter(s => s.title === book.title);
+  const mins = ses.reduce((a, s) => a + s.minutes, 0);
+  const others = store.library.filter(b => b.status === "done" && b.id !== book.id).slice(-9);
+  const rank = others.length + 1;
+  const color = SUBJECTS[book.subject].color;
+  const stats = [
+    book.total ? ["Pages", book.total] : null,
+    mins ? ["Temps", fmtDur(mins)] : null,
+    ses.length ? ["Sessions", ses.length] : null,
+  ].filter(Boolean);
+
+  const el = document.createElement("div");
+  el.className = "done-overlay";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-label", `Livre terminé : ${book.title}`);
+  el.innerHTML = `
+    <div class="done-card">
+      <div class="done-stage">
+        <div class="done-spines">
+          ${others.map(b => `<span class="spine" style="height:${spineHeight(b)}px;background:${SUBJECTS[b.subject].color}"></span>`).join("")}
+          <span class="spine slot" style="height:${spineHeight(book)}px"></span>
+        </div>
+        <div class="done-shelf"></div>
+        <span class="spine done-fly" style="height:${spineHeight(book)}px;background:${color};opacity:0"></span>
+        <div class="cover done-cover" style="background:${color};opacity:0" aria-hidden="true"><span class="ct">${esc(book.title)}</span><span class="ca">${esc((book.author || "").split(" ").pop())}</span></div>
+      </div>
+      <div class="done-reveal"><div class="done-kicker">Livre terminé</div>
+        <h2 class="done-title">${esc(book.title)}</h2>
+        ${book.author ? `<div class="done-author">${esc(book.author)}</div>` : ""}</div>
+      ${stats.length ? `<div class="done-stats done-reveal">${stats.map(([l, v]) => `<div class="stat"><span class="label">${l}</span><span class="value">${v}</span></div>`).join("")}</div>` : ""}
+      <div class="done-rank done-reveal">${rank === 1 ? "Le premier livre de ton étagère « Terminés »" : `Le ${rank}e livre de ton étagère « Terminés »`}</div>
+      <div class="done-actions done-reveal">
+        <button class="btn btn-primary" data-done="close">Continuer</button>
+        <button class="btn btn-secondary" data-done="next">Choisir le prochain livre</button>
+      </div>
+    </div>`;
+  document.body.appendChild(el);
+
+  const close = to => {
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }).finished.then(() => el.remove());
+    document.removeEventListener("keydown", onKey);
+    if (to === "next") { libFilter = "toread"; location.hash === "#bibliotheque" ? render() : (location.hash = "bibliotheque"); }
+  };
+  const onKey = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-done]");
+    if (b) close(b.dataset.done);
+    else if (e.target === el) close();
+  });
+  el.querySelector("[data-done=close]").focus({ preventScroll: true });
+
+  const cover = el.querySelector(".done-cover"), fly = el.querySelector(".done-fly");
+  const slot = el.querySelector(".slot"), stage = el.querySelector(".done-stage");
+  const reveal = [...el.querySelectorAll(".done-reveal")];
+  const sr = stage.getBoundingClientRect(), slr = slot.getBoundingClientRect();
+  fly.style.left = (slr.left - sr.left) + "px";
+
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) {
+    cover.remove(); fly.style.opacity = 1;
+    reveal.forEach(r => r.style.opacity = 1);
+    return;
+  }
+  const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const opts = (duration, delay = 0) => ({ duration, delay, easing: ease, fill: "forwards" });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], opts(200));
+  // 1. La couverture apparaît, posée face à nous
+  cover.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], opts(400, 100))
+    .finished
+    // 2. Elle se referme : la couverture pivote sur sa reliure
+    .then(() => cover.animate([{ transform: "rotateY(0)" }, { transform: "rotateY(-90deg)" }], opts(420, 80)).finished)
+    .then(() => {
+      cover.style.visibility = "hidden";
+      // 3. Le dos du livre glisse jusqu'à sa place sur l'étagère
+      const fr = fly.getBoundingClientRect();
+      const dx = (sr.left + sr.width / 2 - 50) - fr.left, dy = (sr.top + 72) - (fr.top + fr.height / 2);
+      fly.animate([
+        { opacity: 0, transform: `translate(${dx}px, ${dy}px)` },
+        { opacity: 1, transform: `translate(${dx}px, ${dy}px)`, offset: 0.15 },
+        { opacity: 1, transform: "none" },
+      ], opts(600));
+      // 4. Le texte arrive pendant que le livre se range, l'un après l'autre
+      reveal.forEach((r, i) => r.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], opts(400, 250 + i * 60)));
+    });
+}
 
 /* ---------- Routeur ---------- */
 const ROUTES = {
@@ -1074,6 +1287,16 @@ document.addEventListener("click", e => {
     timer.vis = b.dataset.setvis;
     document.querySelectorAll("[data-setvis]").forEach(c => c.setAttribute("aria-pressed", c === b));
     document.getElementById("vis-hint").textContent = visHint(timer.vis);
+    return;
+  }
+  if (b.dataset.subjEdit) { subjEdit = b.dataset.subjEdit; subjDelete = null; refreshMySubjects(true); return; }
+  if (b.dataset.subjDel) { subjDelete = b.dataset.subjDel; subjEdit = null; refreshMySubjects(); return; }
+  if ("subjCancel" in b.dataset) { subjEdit = subjDelete = null; refreshMySubjects(); return; }
+  if (b.dataset.subjSave) { saveSubjectRename(b.dataset.subjSave); return; }
+  if (b.dataset.subjDelOk) {
+    const label = SUBJECTS[b.dataset.subjDelOk].label;
+    deleteCustomSubject(b.dataset.subjDelOk); subjDelete = null;
+    render(); toast(`Sujet supprimé · ${label}`);
     return;
   }
   if (b.id === "add-subject") { addingSubject = true; refreshChips(true); return; }
@@ -1144,8 +1367,14 @@ document.addEventListener("click", e => {
       }
     }
     location.hash = "fil";
-    toast(finished ? `Livre terminé · ${title}`
-      : `Session ${s.visibility === "private" ? "enregistrée en privé" : "publiée"} · ${fmtDur(minutes)}`);
+    if (finished) {
+      celebrateBook(findBook(title));
+      // La prochaine session repart sur un autre livre en cours
+      const next = store.library.find(b => b.status === "reading");
+      if (next) loadBookIntoTimer(next); else { timer.title = ""; timer.author = ""; timer.startPage = null; }
+    } else {
+      toast(`Session ${s.visibility === "private" ? "enregistrée en privé" : "publiée"} · ${fmtDur(minutes)}`);
+    }
   }
 });
 
@@ -1189,6 +1418,11 @@ document.addEventListener("input", e => {
 });
 
 document.addEventListener("keydown", e => {
+  if (e.target.id === "subj-input") {
+    if (e.key === "Enter") { e.preventDefault(); saveSubjectRename(subjEdit); }
+    if (e.key === "Escape") { e.preventDefault(); subjEdit = null; refreshMySubjects(); }
+    return;
+  }
   if (e.target.id !== "new-subject") return;
   if (e.key === "Enter") { e.preventDefault(); saveSubject(); }
   if (e.key === "Escape") { e.preventDefault(); addingSubject = false; refreshChips(); }
