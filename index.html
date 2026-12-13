@@ -199,6 +199,10 @@
     border: 1px solid var(--line-strong); background: var(--card); color: var(--text-2); font-size: 14px;
     transition: border-color 150ms var(--ease), background-color 150ms var(--ease), color 150ms var(--ease); }
   .chip:hover { border-color: rgba(31, 27, 22, .24); color: var(--text); }
+  .chip svg.i { width: 14px; height: 14px; }
+  .chip-add { border-style: dashed; color: var(--text-3); }
+  .new-subject { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .new-subject .input { height: 32px; width: 220px; }
   .chip[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: var(--raised); }
   .clock { margin: 40px 0 8px; font: 400 72px/1 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .clock-sub { color: var(--text-3); font-size: 14px; }
@@ -254,6 +258,62 @@
   .progress div { height: 100%; background: var(--accent); }
   .book .pg { color: var(--text-2); }
 
+  /* Visibilité */
+  .vis {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px;
+    border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--text-3); font-size: 13px;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  button.vis:hover { background: var(--raised); color: var(--text); }
+  .vis.private { color: var(--text-2); border-color: var(--line-strong); }
+  .vis svg.i { width: 14px; height: 14px; }
+  .vis-hint { color: var(--text-3); font-size: 13px; line-height: 18px; margin-top: 8px; }
+
+  /* Bibliothèque */
+  .lib-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+  .seg .count { color: var(--text-3); font-weight: 400; margin-left: 4px; }
+  .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .lib-card { padding: 20px; display: flex; gap: 16px; }
+  .lib-card .cover { width: 64px; height: 92px; }
+  .lib-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .lib-info .t { font: 500 18px/24px var(--serif); }
+  .lib-info .a { color: var(--text-2); font-size: 14px; line-height: 20px; }
+  .lib-info .progress { margin-top: 12px; }
+  .lib-meta { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; color: var(--text-3); }
+  .lib-meta span:empty { display: none; }
+  .lib-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 16px; }
+  .btn-sm { height: 32px; padding: 0 12px; font-size: 14px; }
+  .select { height: 32px; padding: 0 28px 0 10px; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--text-2); font-size: 14px; }
+  .select, select.input {
+    appearance: none; cursor: pointer; background-color: var(--card);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b7266' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center;
+  }
+  select.input { padding-right: 32px; }
+  .empty { padding: 48px 24px; text-align: center; color: var(--text-2); }
+  .empty p { margin: 0 0 16px; }
+  .link { color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 500; }
+  .link:hover { text-decoration: underline; }
+  .section-title { display: flex; align-items: baseline; }
+  .section-title .link { margin-left: auto; }
+
+  /* Fenêtres */
+  dialog {
+    border: 0; padding: 0; border-radius: 16px; width: min(480px, calc(100vw - 32px)); background: var(--card); color: var(--text);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+  }
+  dialog[open] { animation: pop 200ms var(--ease); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  dialog::backdrop { background: rgba(31, 27, 22, .32); }
+  .dlg-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 0; }
+  .dlg-head h2 { margin: 0; font: 500 18px/24px var(--sans); }
+  .icon-btn { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; border: 0; background: transparent; color: var(--text-2);
+    transition: background-color 150ms var(--ease); }
+  .icon-btn:hover { background: var(--raised); }
+  .dlg-body { padding: 20px 24px; }
+  .dlg-body .fields { margin-top: 0; }
+  .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); }
+
   .toast {
     position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 8px); opacity: 0;
     background: var(--text); color: var(--card); padding: 10px 16px; border-radius: 8px; font-size: 14px;
@@ -291,9 +351,11 @@
     .kpis .kpi:first-child { grid-column: 1 / -1; }
     .bar-row { grid-template-columns: 96px 1fr 56px; }
     .profile-head h2 { font-size: 28px; line-height: 32px; }
+    .profile-head { flex-wrap: wrap; }
+    .profile-head #edit-profile { margin-left: 0 !important; width: 100%; }
     .feed-grid .aside .rank-card { display: none; }
     .tabbar {
-      display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: 64px;
+      display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; height: 64px;
       background: var(--card); border-top: 1px solid var(--line); z-index: 10; padding-bottom: env(safe-area-inset-bottom);
     }
     .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-3); text-decoration: none; font-size: 12px; line-height: 16px; }
@@ -313,12 +375,10 @@
     <nav class="nav" aria-label="Navigation principale">
       <a href="#fil" data-route="fil"><svg class="i" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Fil</a>
       <a href="#session" data-route="session"><svg class="i" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>Nouvelle session</a>
+      <a href="#bibliotheque" data-route="bibliotheque"><svg class="i" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Bibliothèque</a>
       <a href="#profil" data-route="profil"><svg class="i" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profil</a>
     </nav>
-    <div class="side-foot">
-      <span class="avatar sm">AM</span>
-      <span class="who"><span>Alex Moreau</span><span>Licence de physique</span></span>
-    </div>
+    <div class="side-foot" id="side-foot"></div>
   </aside>
 
   <div class="main">
@@ -333,23 +393,75 @@
 <nav class="tabbar" aria-label="Navigation">
   <a href="#fil" data-route="fil"><svg class="i" viewBox="0 0 24 24"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Fil</a>
   <a href="#session" data-route="session" class="rec"><svg class="i" viewBox="0 0 24 24"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>Session</a>
+  <a href="#bibliotheque" data-route="bibliotheque"><svg class="i" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></svg>Livres</a>
   <a href="#profil" data-route="profil"><svg class="i" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profil</a>
 </nav>
+
+<dialog id="dlg-profile" aria-labelledby="dlg-profile-title">
+  <form method="dialog" id="form-profile">
+    <div class="dlg-head"><h2 id="dlg-profile-title">Modifier le profil</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="fields">
+        <div class="field full"><label for="p-name">Nom</label><input class="input" id="p-name" required maxlength="40"></div>
+        <div class="field full"><label for="p-course">Études ou métier</label><input class="input" id="p-course" maxlength="60" placeholder="Licence de physique"></div>
+        <div class="field full"><label for="p-bio">Une ligne sur toi</label><input class="input" id="p-bio" maxlength="80" placeholder="Ce que tu lis, quand, pourquoi"></div>
+        <div class="field full"><label for="p-vis">Visibilité par défaut des sessions</label>
+          <select class="input" id="p-vis"><option value="public">Public : visible par tes amis</option><option value="private">Privé : visible seulement par toi</option></select></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><button class="btn btn-secondary" value="cancel" formnovalidate>Annuler</button><button class="btn btn-primary" value="save">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-book" aria-labelledby="dlg-book-title">
+  <form method="dialog" id="form-book">
+    <div class="dlg-head"><h2 id="dlg-book-title">Ajouter un livre</h2><button class="icon-btn" value="cancel" formnovalidate aria-label="Fermer"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="fields">
+        <div class="field full"><label for="b-title">Titre</label><input class="input" id="b-title" required maxlength="80"></div>
+        <div class="field full"><label for="b-author">Auteur</label><input class="input" id="b-author" maxlength="60"></div>
+        <div class="field"><label for="b-subject">Sujet</label><select class="input" id="b-subject"></select></div>
+        <div class="field"><label for="b-total">Nombre de pages</label><input class="input num" id="b-total" type="number" min="1" inputmode="numeric"></div>
+        <div class="field full"><label for="b-status">Étagère</label>
+          <select class="input" id="b-status"><option value="toread">À lire</option><option value="reading">En cours</option><option value="done">Terminé</option></select></div>
+      </div>
+    </div>
+    <div class="dlg-foot"><button class="btn btn-secondary" value="cancel" formnovalidate>Annuler</button><button class="btn btn-primary" value="save">Ajouter</button></div>
+  </form>
+</dialog>
 
 <div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ---------- Données ---------- */
-const SUBJECTS = {
-  roman:   { label: "Roman",          color: "#8c3b2e" },
-  philo:   { label: "Philosophie",    color: "#5b6b4a" },
-  histoire:{ label: "Histoire",       color: "#a06a2c" },
-  maths:   { label: "Mathématiques",  color: "#2f4a6b" },
-  physique:{ label: "Physique",       color: "#3e6b6b" },
-  code:    { label: "Programmation",  color: "#4a4f57" },
+/* Sujets : genres de lecture, matières d'étude, et sujets créés par l'utilisateur.
+   group : "lecture", "etude" ou "both" (proposé dans les deux) */
+const BASE_SUBJECTS = {
+  roman:     { label: "Roman",                 color: "#8c3b2e", group: "lecture" },
+  polar:     { label: "Polar et thriller",     color: "#3a3a42", group: "lecture" },
+  sf:        { label: "Science-fiction et fantasy", color: "#3d5875", group: "lecture" },
+  essai:     { label: "Essai",                 color: "#7d6b4b", group: "lecture" },
+  biographie:{ label: "Biographie",            color: "#8e5a47", group: "lecture" },
+  bd:        { label: "BD et manga",           color: "#b5763a", group: "lecture" },
+  poesie:    { label: "Poésie et théâtre",     color: "#7a4a5e", group: "lecture" },
+  developpement: { label: "Développement personnel", color: "#6f7a4a", group: "lecture" },
+  philo:     { label: "Philosophie",           color: "#5b6b4a", group: "both" },
+  histoire:  { label: "Histoire",              color: "#a06a2c", group: "both" },
+  maths:     { label: "Mathématiques",         color: "#2f4a6b", group: "etude" },
+  physique:  { label: "Physique",              color: "#3e6b6b", group: "etude" },
+  chimie:    { label: "Chimie",                color: "#5d7a5a", group: "etude" },
+  svt:       { label: "Biologie",              color: "#4f7a46", group: "etude" },
+  eco:       { label: "Économie et gestion",   color: "#6b5d3a", group: "etude" },
+  droit:     { label: "Droit",                 color: "#5a4a3f", group: "etude" },
+  langues:   { label: "Langues",               color: "#9b4f45", group: "etude" },
+  code:      { label: "Programmation",         color: "#4a4f57", group: "etude" },
+  medecine:  { label: "Médecine et santé",     color: "#7a3f4a", group: "etude" },
+  arts:      { label: "Arts et musique",       color: "#6a5a7a", group: "etude" },
 };
+const CUSTOM_COLORS = ["#7a5c3e", "#4f6d7a", "#5a6e52", "#7d4f50", "#4e5d6c", "#8a6d3b", "#566b5f", "#6b4f3a"];
+const SUBJECTS = { ...BASE_SUBJECTS };
 const NBSP = " ";
-const ME = { id: "me", name: "Alex Moreau", initials: "AM" };
+const initialsOf = name => name.trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase() || "?";
 const FRIENDS = {
   ines:   { name: "Inès Benali",   initials: "IB" },
   thomas: { name: "Thomas Girard", initials: "TG" },
@@ -418,9 +530,46 @@ const store = {
   set mine(v) { save("carnet.mine", v); },
   get bravos() { return load("carnet.bravos", {}); },
   set bravos(v) { save("carnet.bravos", v); },
+  get vis() { return load("carnet.vis", {}); },
+  set vis(v) { save("carnet.vis", v); },
+  get profile() { return load("carnet.profile", { name: "Alex Moreau", course: "Licence de physique", bio: "Lit surtout le soir", defaultVis: "public" }); },
+  set profile(v) { save("carnet.profile", v); },
+  get library() { return load("carnet.library", DEFAULT_LIBRARY); },
+  set library(v) { save("carnet.library", v); },
 };
+const DEFAULT_LIBRARY = [
+  { id: "b1", title: "L'Étranger", author: "Albert Camus", subject: "roman", total: 185, page: 139, status: "reading" },
+  { id: "b2", title: "Une brève histoire du temps", author: "Stephen Hawking", subject: "physique", total: 236, page: 99, status: "reading" },
+  { id: "b3", title: "Le Monde de Sophie", author: "Jostein Gaarder", subject: "philo", total: 640, page: 0, status: "toread" },
+  { id: "b4", title: "Sapiens", author: "Yuval Noah Harari", subject: "histoire", total: 512, page: 0, status: "toread" },
+  { id: "b5", title: "La Peste", author: "Albert Camus", subject: "roman", total: 336, page: 336, status: "done" },
+  { id: "b6", title: "Cosmos", author: "Carl Sagan", subject: "physique", total: 488, page: 488, status: "done" },
+];
+/* Sujets personnels, ajoutés à la liste de base */
+function loadCustomSubjects() {
+  load("carnet.subjects", []).forEach(s => { SUBJECTS[s.key] = { label: s.label, color: s.color, group: s.group, custom: true }; });
+}
+function addCustomSubject(label, group) {
+  label = label.trim();
+  if (!label) return null;
+  const existing = Object.entries(SUBJECTS).find(([, s]) => s.label.toLowerCase() === label.toLowerCase());
+  if (existing) return existing[0];
+  const list = load("carnet.subjects", []);
+  const s = { key: "c" + Date.now(), label, group, color: CUSTOM_COLORS[list.length % CUSTOM_COLORS.length] };
+  save("carnet.subjects", [...list, s]);
+  SUBJECTS[s.key] = { label, color: s.color, group, custom: true };
+  return s.key;
+}
+loadCustomSubjects();
+const subjectsFor = kind => Object.entries(SUBJECTS).filter(([, s]) => s.group === "both" || s.group === kind);
+const subjectOptions = selected => [["lecture", "Genres de lecture"], ["etude", "Matières"]].map(([g, l]) =>
+  `<optgroup label="${l}">${Object.entries(SUBJECTS).filter(([, s]) => s.group === g || (g === "lecture" && s.group === "both"))
+    .map(([k, s]) => `<option value="${k}" ${k === selected ? "selected" : ""}>${esc(s.label)}</option>`).join("")}</optgroup>`).join("");
+const me = () => { const p = store.profile; return { ...p, initials: initialsOf(p.name) }; };
 const HISTORY = seededHistory();
 const mySessions = () => [...HISTORY, ...store.mine].sort((a, b) => b.at - a.at);
+const visOf = p => store.vis[p.id] ?? p.visibility ?? "public";
+const findBook = title => store.library.find(b => b.title.toLowerCase() === String(title).trim().toLowerCase());
 
 /* ---------- Format ---------- */
 function fmtDur(min) {
@@ -451,6 +600,10 @@ const I = {
   play: '<svg class="i" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>',
   pause: '<svg class="i" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg>',
   stop: '<svg class="i" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/></svg>',
+  lock: '<svg class="i" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  globe: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>',
+  pencil: '<svg class="i" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/></svg>',
+  plus: '<svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
   shield: '<svg class="i" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>',
 };
 
@@ -463,7 +616,11 @@ function cover(p) {
 }
 
 function postCard(p) {
-  const u = p.user === "me" ? ME : FRIENDS[p.user];
+  const u = p.user === "me" ? me() : FRIENDS[p.user];
+  const vis = p.user === "me" ? visOf(p) : null;
+  const visBtn = vis === null ? "" : `<button class="vis ${vis}" data-vis="${p.id}"
+      title="${vis === "private" ? "Visible seulement par toi. Cliquer pour rendre public" : "Visible par tes amis. Cliquer pour rendre privé"}">
+      ${vis === "private" ? I.lock + "Privé" : I.globe + "Public"}</button>`;
   const liked = !!store.bravos[p.id];
   const count = p.bravos + (liked ? 1 : 0);
   const kicker = p.kind === "lecture"
@@ -475,8 +632,9 @@ function postCard(p) {
   return `
   <article class="card post">
     <div class="post-head">
-      <span class="avatar">${u.initials}</span>
+      <span class="avatar">${esc(u.initials)}</span>
       <div class="who"><span class="name">${esc(u.name)}</span><span class="when">${fmtWhen(p.at)}</span></div>
+      ${visBtn}
     </div>
     <div class="post-body">
       ${cover(p)}
@@ -523,11 +681,13 @@ function viewFeed() {
   const mine = mySessions();
   const posts = [...store.mine, ...FRIEND_POSTS, mine.find(s => s.id === "h0")].sort((a, b) => b.at - a.at);
   const ws = weekStart();
-  const myWeek = mine.filter(s => s.at >= ws).reduce((a, s) => a + s.minutes, 0);
+  // Le classement ne compte que les sessions publiques : c'est ce que voient les amis
+  const myWeek = mine.filter(s => s.at >= ws && visOf(s) === "public").reduce((a, s) => a + s.minutes, 0);
+  const m = me();
   const ranking = [
     { n: "Thomas Girard", i: "TG", m: 580 }, { n: "Inès Benali", i: "IB", m: 435 },
     { n: "Sarah Lemoine", i: "SL", m: 305 }, { n: "Jules Perrin", i: "JP", m: 270 },
-    { n: "Alex Moreau", i: "AM", m: myWeek, me: true },
+    { n: m.name, i: m.initials, m: myWeek, me: true },
   ].sort((a, b) => b.m - a.m);
   return `
   <div class="feed-grid">
@@ -538,9 +698,9 @@ function viewFeed() {
         <div class="card shelf-wrap">${shelf(mine)}</div>
       </section>
       <section class="rank-card">
-        <h2 class="section-title">Amis<span class="meta">temps cette semaine</span></h2>
+        <h2 class="section-title">Amis<span class="meta">temps public cette semaine</span></h2>
         <ol class="card rank">${ranking.map((r, k) => `
-          <li class="${r.me ? "me" : ""}"><span class="pos mono">${k + 1}</span><span class="avatar sm">${r.i}</span><span>${r.n}</span><span class="hrs num">${fmtDur(r.m)}</span></li>`).join("")}
+          <li class="${r.me ? "me" : ""}"><span class="pos mono">${k + 1}</span><span class="avatar sm">${esc(r.i)}</span><span>${esc(r.n)}</span><span class="hrs num">${fmtDur(r.m)}</span></li>`).join("")}
         </ol>
       </section>
     </div>
@@ -548,14 +708,40 @@ function viewFeed() {
 }
 
 /* Dernière page atteinte pour un livre : reprise automatique à la session suivante */
-const KNOWN_PAGES = { "L'Étranger": 139, "Une brève histoire du temps": 99 };
 function lastEndPage(title) {
-  const mine = store.mine.filter(s => s.title === title && s.endPage != null).sort((a, b) => b.at - a.at);
-  return mine.length ? mine[0].endPage : KNOWN_PAGES[title] ?? null;
+  const b = findBook(title);
+  return b ? b.page : null;
+}
+function loadBookIntoTimer(b) {
+  timer.kind = "lecture"; timer.title = b.title; timer.author = b.author || "";
+  timer.subject = b.subject; timer.startPage = b.page;
 }
 const timer = { kind: "lecture", subject: "roman", startedAt: null, elapsed: 0, tick: null,
-  title: "L'Étranger", author: "Albert Camus", startPage: null };
-timer.startPage = lastEndPage(timer.title);
+  title: "", author: "", startPage: null, vis: null };
+{ const b = store.library.find(x => x.status === "reading"); if (b) loadBookIntoTimer(b); }
+let addingSubject = false;
+function chipsHtml() {
+  const chips = subjectsFor(timer.kind).map(([k, s]) =>
+    `<button class="chip" data-subject="${k}" aria-pressed="${timer.subject === k}"><span class="dot" style="background:${s.color}"></span>${esc(s.label)}</button>`).join("");
+  const add = addingSubject
+    ? `<span class="new-subject"><input class="input" id="new-subject" maxlength="32" placeholder="${timer.kind === "lecture" ? "Genre, ex. Mythologie" : "Matière, ex. Géographie"}"><button class="btn btn-primary btn-sm" id="save-subject">Ajouter</button><button class="btn btn-secondary btn-sm" id="cancel-subject">Annuler</button></span>`
+    : `<button class="chip chip-add" id="add-subject">${I.plus}Nouveau sujet</button>`;
+  return chips + add;
+}
+function refreshChips(focus) {
+  document.getElementById("chips").innerHTML = chipsHtml();
+  if (focus) document.getElementById("new-subject")?.focus();
+}
+function saveSubject() {
+  const key = addCustomSubject(document.getElementById("new-subject").value, timer.kind);
+  if (!key) { document.getElementById("new-subject").focus(); return; }
+  timer.subject = key; addingSubject = false; refreshChips();
+  toast(`Sujet ajouté · ${SUBJECTS[key].label}`);
+}
+const sessionVis = () => timer.vis ?? store.profile.defaultVis ?? "public";
+const visHint = v => v === "private"
+  ? "Visible seulement par toi. Elle compte dans tes statistiques, pas dans le classement des amis"
+  : "Visible par tes amis dans leur fil";
 function elapsedMs() { return timer.elapsed + (timer.startedAt ? Date.now() - timer.startedAt : 0); }
 function fmtClock(ms) {
   const s = Math.floor(ms / 1000);
@@ -574,15 +760,15 @@ function viewSession() {
       <div class="fields">
         <div class="field full">
           <label for="f-title">${lect ? "Livre" : "Ce que tu travailles"}</label>
-          <input class="input" id="f-title" value="${lect ? esc(timer.title) : ""}" placeholder="${lect ? "Titre" : "Chapitre, notion, exercice"}">
+          <input class="input" id="f-title" value="${lect ? esc(timer.title) : ""}" placeholder="${lect ? "Titre, ou choisis dans ta bibliothèque" : "Chapitre, notion, exercice"}" ${lect ? 'list="books" autocomplete="off"' : ""}>
+          ${lect ? `<datalist id="books">${store.library.filter(b => b.status !== "done").map(b => `<option value="${esc(b.title)}">${esc(b.author)}</option>`).join("")}</datalist>` : ""}
         </div>
         ${lect ? `
         <div class="field"><label for="f-author">Auteur</label><input class="input" id="f-author" value="${esc(timer.author)}" placeholder="Nom"></div>
         <div class="field"><label for="f-start">Page de début</label><input class="input num" id="f-start" type="number" min="0" inputmode="numeric" value="${timer.startPage ?? ""}" placeholder="Page où tu reprends"></div>` : ""}
         <div class="field full">
           <label>Sujet</label>
-          <div class="chips">${Object.entries(SUBJECTS).map(([k, s]) =>
-            `<button class="chip" data-subject="${k}" aria-pressed="${timer.subject === k}"><span class="dot" style="background:${s.color}"></span>${s.label}</button>`).join("")}</div>
+          <div class="chips" id="chips">${chipsHtml()}</div>
         </div>
       </div>
       <div class="clock" id="clock">${fmtClock(elapsedMs())}</div>
@@ -596,6 +782,14 @@ function viewSession() {
           <div class="field full">
             <label for="f-note">Ce que tu retiens</label>
             <textarea class="input" id="f-note" placeholder="Une idée, une citation, une question à creuser"></textarea>
+          </div>
+          <div class="field full">
+            <span class="label-like">Visibilité</span>
+            <div><div class="seg" role="group" aria-label="Visibilité de la session">
+              <button data-setvis="public" aria-pressed="${sessionVis() === "public"}">Public</button>
+              <button data-setvis="private" aria-pressed="${sessionVis() === "private"}">Privé</button>
+            </div></div>
+            <div class="vis-hint" id="vis-hint">${visHint(sessionVis())}</div>
           </div>
         </div>
         <div class="controls" style="margin-top:20px">
@@ -674,16 +868,16 @@ function viewProfile() {
   const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
   const max = rows[0]?.[1] || 1;
 
-  const books = [
-    { title: "L'Étranger", author: "Albert Camus", subject: "roman", total: 185 },
-    { title: "Une brève histoire du temps", author: "Stephen Hawking", subject: "physique", total: 236 },
-  ].map(b => ({ ...b, read: Math.min(b.total, lastEndPage(b.title) ?? 0) }));
+  const books = store.library.filter(b => b.status === "reading");
+  const p = me();
+  const subtitle = [p.course, p.bio].filter(Boolean).map(esc).join(" · ");
 
   const monthName = new Date().toLocaleDateString("fr-FR", { month: "long" });
   return `
   <div class="profile-head">
-    <span class="avatar">AM</span>
-    <div><h2>Alex Moreau</h2><p>Licence de physique · lit surtout le soir</p></div>
+    <span class="avatar">${esc(p.initials)}</span>
+    <div><h2>${esc(p.name)}</h2>${subtitle ? `<p>${subtitle}</p>` : ""}</div>
+    <button class="btn btn-secondary" id="edit-profile" style="margin-left:auto">${I.pencil}Modifier le profil</button>
   </div>
   <div class="kpis">
     <div class="card kpi"><div class="label">Temps en ${monthName}</div><div class="value">${fmtDur(mMin)}</div>
@@ -707,14 +901,14 @@ function viewProfile() {
     </div>
     <div class="col">
       <section>
-        <h2 class="section-title">En cours de lecture</h2>
-        <div class="card books">${books.map(b => `
+        <h2 class="section-title">En cours de lecture<a class="link" href="#bibliotheque">Bibliothèque</a></h2>
+        <div class="card books">${books.length ? books.map(b => `
           <div class="book">
             <div class="cover" style="background:${SUBJECTS[b.subject].color}" aria-hidden="true"></div>
             <div class="book-info"><div class="t">${esc(b.title)}</div><div class="a">${esc(b.author)}</div>
-              <div class="progress"><div style="width:${Math.round(b.read / b.total * 100)}%"></div></div></div>
-            <span class="pg mono num">${b.read}/${b.total}</span>
-          </div>`).join("")}
+              ${b.total ? `<div class="progress"><div style="width:${Math.round(b.page / b.total * 100)}%"></div></div>` : ""}</div>
+            <span class="pg mono num">${b.total ? `${b.page}/${b.total}` : `p.${NBSP}${b.page}`}</span>
+          </div>`).join("") : `<p style="color:var(--text-2);margin:12px 0">Aucun livre en cours</p>`}
         </div>
       </section>
       <section>
@@ -727,10 +921,105 @@ function viewProfile() {
   </div>`;
 }
 
+const SHELVES = { reading: "En cours", toread: "À lire", done: "Terminés" };
+let libFilter = "reading";
+function viewLibrary() {
+  const lib = store.library;
+  const all = mySessions();
+  const list = lib.filter(b => b.status === libFilter);
+  const card = b => {
+    const ses = all.filter(s => s.title === b.title);
+    const mins = ses.reduce((a, s) => a + s.minutes, 0);
+    const pct = b.total ? Math.round(b.page / b.total * 100) : 0;
+    return `
+    <article class="card lib-card">
+      ${cover({ kind: "lecture", subject: b.subject, title: b.title, author: b.author })}
+      <div class="lib-info">
+        <div class="t">${esc(b.title)}</div>
+        <div class="a">${esc(b.author) || "Auteur inconnu"}</div>
+        ${b.total ? `<div class="progress"><div style="width:${pct}%"></div></div>` : ""}
+        <div class="lib-meta mono num">
+          <span>${b.total ? `p.${NBSP}${b.page} sur ${b.total}` : b.page ? `p.${NBSP}${b.page}` : "Pas commencé"}</span>
+          <span>${ses.length ? `${fmtDur(mins)} · ${ses.length} session${ses.length > 1 ? "s" : ""}` : ""}</span>
+        </div>
+        <div class="lib-actions">
+          ${b.status !== "done" ? `<button class="btn btn-primary btn-sm" data-read="${b.id}">${I.play}Lire</button>` : ""}
+          <select class="select" data-status="${b.id}" aria-label="Étagère de ${esc(b.title)}">
+            ${Object.entries(SHELVES).map(([k, l]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${l === "Terminés" ? "Terminé" : l}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+    </article>`;
+  };
+  return `
+  <div class="lib-head">
+    <div class="seg" role="group" aria-label="Étagère">
+      ${Object.entries(SHELVES).map(([k, l]) => `<button data-shelf="${k}" aria-pressed="${libFilter === k}">${l}<span class="count num">${lib.filter(b => b.status === k).length}</span></button>`).join("")}
+    </div>
+    <button class="btn btn-secondary" id="add-book">${I.plus}Ajouter un livre</button>
+  </div>
+  ${list.length ? `<div class="lib-grid">${list.map(card).join("")}</div>`
+    : `<div class="card empty"><p>${libFilter === "toread" ? "Aucun livre à lire pour l'instant" : libFilter === "done" ? "Aucun livre terminé pour l'instant" : "Aucun livre en cours"}</p><button class="btn btn-secondary" id="add-book-empty">${I.plus}Ajouter un livre</button></div>`}`;
+}
+
+function openBookDialog() {
+  const d = document.getElementById("dlg-book");
+  document.getElementById("form-book").reset();
+  document.getElementById("b-subject").innerHTML = subjectOptions("roman");
+  document.getElementById("b-status").value = libFilter;
+  d.showModal();
+}
+function openProfileDialog() {
+  const p = store.profile;
+  document.getElementById("p-name").value = p.name;
+  document.getElementById("p-course").value = p.course || "";
+  document.getElementById("p-bio").value = p.bio || "";
+  document.getElementById("p-vis").value = p.defaultVis || "public";
+  document.getElementById("dlg-profile").showModal();
+}
+document.getElementById("dlg-profile").addEventListener("close", e => {
+  if (e.target.returnValue !== "save") return;
+  const name = document.getElementById("p-name").value.trim();
+  if (!name) return;
+  store.profile = {
+    name, course: document.getElementById("p-course").value.trim(),
+    bio: document.getElementById("p-bio").value.trim(),
+    defaultVis: document.getElementById("p-vis").value,
+  };
+  timer.vis = null;
+  render();
+  toast("Profil enregistré");
+});
+document.getElementById("dlg-book").addEventListener("close", e => {
+  if (e.target.returnValue !== "save") return;
+  const title = document.getElementById("b-title").value.trim();
+  if (!title) return;
+  if (findBook(title)) { toast("Ce livre est déjà dans ta bibliothèque"); return; }
+  const status = document.getElementById("b-status").value;
+  const total = Number(document.getElementById("b-total").value) || null;
+  store.library = [...store.library, {
+    id: "b" + Date.now(), title, author: document.getElementById("b-author").value.trim(),
+    subject: document.getElementById("b-subject").value, total,
+    page: status === "done" && total ? total : 0, status,
+  }];
+  libFilter = status;
+  render();
+  toast(`${title} ajouté à « ${SHELVES[status]} »`);
+});
+document.addEventListener("change", e => {
+  const id = e.target.dataset.status;
+  if (!id) return;
+  const status = e.target.value;
+  store.library = store.library.map(b => b.id === id ? { ...b, status, page: status === "done" && b.total ? b.total : b.page } : b);
+  toast(`Déplacé dans « ${SHELVES[status]} »`);
+  render();
+});
+
 /* ---------- Routeur ---------- */
 const ROUTES = {
   fil: { title: "Fil", render: viewFeed },
   session: { title: "Nouvelle session", render: viewSession },
+  bibliotheque: { title: "Bibliothèque", render: viewLibrary },
   profil: { title: "Profil", render: viewProfile },
 };
 function render() {
@@ -741,6 +1030,9 @@ function render() {
   void view.offsetWidth;
   view.innerHTML = r.render();
   document.getElementById("page-title").textContent = r.title;
+  const p = me();
+  document.getElementById("side-foot").innerHTML =
+    `<span class="avatar sm">${esc(p.initials)}</span><span class="who"><span>${esc(p.name)}</span>${p.course ? `<span>${esc(p.course)}</span>` : ""}</span>`;
   document.getElementById("top-cta").style.visibility = key === "session" ? "hidden" : "visible";
   document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === key ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (key === "session") renderControls();
@@ -770,6 +1062,33 @@ document.addEventListener("click", e => {
     b.querySelector(".num").textContent = post.bravos + (v[b.dataset.bravo] ? 1 : 0);
     return;
   }
+  if (b.dataset.vis) {
+    const v = store.vis, post = mySessions().find(p => p.id === b.dataset.vis);
+    const next = visOf(post) === "private" ? "public" : "private";
+    v[post.id] = next; store.vis = v;
+    render();
+    toast(next === "private" ? "Session privée : visible seulement par toi" : "Session publique : visible par tes amis");
+    return;
+  }
+  if (b.dataset.setvis) {
+    timer.vis = b.dataset.setvis;
+    document.querySelectorAll("[data-setvis]").forEach(c => c.setAttribute("aria-pressed", c === b));
+    document.getElementById("vis-hint").textContent = visHint(timer.vis);
+    return;
+  }
+  if (b.id === "add-subject") { addingSubject = true; refreshChips(true); return; }
+  if (b.id === "cancel-subject") { addingSubject = false; refreshChips(); return; }
+  if (b.id === "save-subject") { saveSubject(); return; }
+  if (b.dataset.shelf) { libFilter = b.dataset.shelf; render(); return; }
+  if (b.dataset.read) {
+    const book = store.library.find(x => x.id === b.dataset.read);
+    if (timer.startedAt || timer.elapsed) { toast("Une session est déjà en cours"); location.hash = "session"; return; }
+    loadBookIntoTimer(book);
+    location.hash = "session";
+    return;
+  }
+  if (b.id === "add-book" || b.id === "add-book-empty") { openBookDialog(); return; }
+  if (b.id === "edit-profile") { openProfileDialog(); return; }
   if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); return; }
   if (b.dataset.subject) {
     timer.subject = b.dataset.subject;
@@ -807,12 +1126,26 @@ document.addEventListener("click", e => {
       startPage, endPage, pages: pages || undefined,
       minutes, at: Date.now(), bravos: 0, comments: 0,
       note: document.getElementById("f-note").value.trim(),
+      visibility: sessionVis(),
     };
     store.mine = [...store.mine, s];
-    clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null;
-    if (lect) timer.startPage = endPage;
+    clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null; timer.vis = null;
+    let finished = false;
+    if (lect) {
+      // La bibliothèque suit la page atteinte ; un livre inconnu y est ajouté « En cours »
+      timer.startPage = endPage;
+      const book = findBook(title);
+      if (book) {
+        finished = !!book.total && endPage >= book.total && book.status !== "done";
+        store.library = store.library.map(b => b.id === book.id
+          ? { ...b, page: endPage, status: finished ? "done" : b.status === "toread" ? "reading" : b.status } : b);
+      } else {
+        store.library = [...store.library, { id: "b" + Date.now(), title, author: s.author || "", subject: s.subject, total: null, page: endPage, status: "reading" }];
+      }
+    }
     location.hash = "fil";
-    toast(`Session publiée · ${fmtDur(minutes)}`);
+    toast(finished ? `Livre terminé · ${title}`
+      : `Session ${s.visibility === "private" ? "enregistrée en privé" : "publiée"} · ${fmtDur(minutes)}`);
   }
 });
 
@@ -841,13 +1174,24 @@ document.addEventListener("input", e => {
   const id = e.target.id;
   if (id === "f-title" && timer.kind === "lecture") {
     timer.title = e.target.value;
-    const last = lastEndPage(e.target.value.trim());
-    const start = document.getElementById("f-start");
-    if (start && last != null) { start.value = last; timer.startPage = last; }
+    const book = findBook(e.target.value);
+    if (book) {
+      // Livre de la bibliothèque : on reprend auteur, sujet et page atteinte
+      loadBookIntoTimer(book);
+      document.getElementById("f-author").value = book.author || "";
+      document.getElementById("f-start").value = book.page;
+      document.querySelectorAll("[data-subject]").forEach(c => c.setAttribute("aria-pressed", c.dataset.subject === book.subject));
+    }
   }
   if (id === "f-author") timer.author = e.target.value;
   if (id === "f-start") timer.startPage = e.target.value === "" ? null : Number(e.target.value);
   if (id === "f-start" || id === "f-end") updatePagesRead();
+});
+
+document.addEventListener("keydown", e => {
+  if (e.target.id !== "new-subject") return;
+  if (e.key === "Enter") { e.preventDefault(); saveSubject(); }
+  if (e.key === "Escape") { e.preventDefault(); addingSubject = false; refreshChips(); }
 });
 
 window.addEventListener("hashchange", render);
