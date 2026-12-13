@@ -184,7 +184,9 @@
   .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
   .field { display: flex; flex-direction: column; gap: 6px; }
   .field.full { grid-column: 1 / -1; }
-  .field label { font-size: 13px; line-height: 18px; color: var(--text-2); font-weight: 500; }
+  .field label, .field .label-like { font-size: 13px; line-height: 18px; color: var(--text-2); font-weight: 500; }
+  .pages-read { display: flex; align-items: center; height: 40px; font-size: 20px; font-weight: 500; }
+  .pages-read.muted { color: var(--text-3); font-size: 14px; font-weight: 400; }
   .input {
     height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card);
     transition: border-color 150ms var(--ease);
@@ -545,7 +547,15 @@ function viewFeed() {
   </div>`;
 }
 
-const timer = { kind: "lecture", subject: "roman", startedAt: null, elapsed: 0, tick: null };
+/* Dernière page atteinte pour un livre : reprise automatique à la session suivante */
+const KNOWN_PAGES = { "L'Étranger": 139, "Une brève histoire du temps": 99 };
+function lastEndPage(title) {
+  const mine = store.mine.filter(s => s.title === title && s.endPage != null).sort((a, b) => b.at - a.at);
+  return mine.length ? mine[0].endPage : KNOWN_PAGES[title] ?? null;
+}
+const timer = { kind: "lecture", subject: "roman", startedAt: null, elapsed: 0, tick: null,
+  title: "L'Étranger", author: "Albert Camus", startPage: null };
+timer.startPage = lastEndPage(timer.title);
 function elapsedMs() { return timer.elapsed + (timer.startedAt ? Date.now() - timer.startedAt : 0); }
 function fmtClock(ms) {
   const s = Math.floor(ms / 1000);
@@ -562,11 +572,13 @@ function viewSession() {
         <button data-kind="etude" aria-pressed="${!lect}">Étude</button>
       </div>
       <div class="fields">
-        <div class="field ${lect ? "" : "full"}">
+        <div class="field full">
           <label for="f-title">${lect ? "Livre" : "Ce que tu travailles"}</label>
-          <input class="input" id="f-title" value="${lect ? "L'Étranger" : ""}" placeholder="${lect ? "Titre" : "Chapitre, notion, exercice"}">
+          <input class="input" id="f-title" value="${lect ? esc(timer.title) : ""}" placeholder="${lect ? "Titre" : "Chapitre, notion, exercice"}">
         </div>
-        ${lect ? `<div class="field"><label for="f-author">Auteur</label><input class="input" id="f-author" value="Albert Camus" placeholder="Nom"></div>` : ""}
+        ${lect ? `
+        <div class="field"><label for="f-author">Auteur</label><input class="input" id="f-author" value="${esc(timer.author)}" placeholder="Nom"></div>
+        <div class="field"><label for="f-start">Page de début</label><input class="input num" id="f-start" type="number" min="0" inputmode="numeric" value="${timer.startPage ?? ""}" placeholder="Page où tu reprends"></div>` : ""}
         <div class="field full">
           <label>Sujet</label>
           <div class="chips">${Object.entries(SUBJECTS).map(([k, s]) =>
@@ -578,7 +590,9 @@ function viewSession() {
       <div class="controls" id="controls"></div>
       <div class="finish" id="finish" hidden>
         <div class="fields" style="margin-top:0">
-          ${lect ? `<div class="field"><label for="f-pages">Pages lues</label><input class="input num" id="f-pages" type="number" min="0" value="18"></div>` : ""}
+          ${lect ? `
+          <div class="field"><label for="f-end">Page de fin</label><input class="input num" id="f-end" type="number" min="0" inputmode="numeric" placeholder="Page où tu t'arrêtes"></div>
+          <div class="field"><span class="label-like">Pages lues</span><span class="pages-read num" id="pages-read">—</span></div>` : ""}
           <div class="field full">
             <label for="f-note">Ce que tu retiens</label>
             <textarea class="input" id="f-note" placeholder="Une idée, une citation, une question à creuser"></textarea>
@@ -663,7 +677,7 @@ function viewProfile() {
   const books = [
     { title: "L'Étranger", author: "Albert Camus", subject: "roman", total: 185 },
     { title: "Une brève histoire du temps", author: "Stephen Hawking", subject: "physique", total: 236 },
-  ].map(b => ({ ...b, read: Math.min(b.total - 12, all.filter(s => s.title === b.title).reduce((a, s) => a + (s.pages || 0), 0) % b.total || 40) }));
+  ].map(b => ({ ...b, read: Math.min(b.total, lastEndPage(b.title) ?? 0) }));
 
   const monthName = new Date().toLocaleDateString("fr-FR", { month: "long" });
   return `
@@ -779,19 +793,61 @@ document.addEventListener("click", e => {
   if (b.id === "publish") {
     const title = document.getElementById("f-title").value.trim();
     if (!title) { document.getElementById("f-title").focus(); toast("Indique ce que tu as lu ou travaillé"); return; }
+    const lect = timer.kind === "lecture";
+    let startPage, endPage, pages;
+    if (lect) {
+      const r = pagesRead();
+      if (r.error) { document.getElementById(r.field).focus(); toast(r.error); return; }
+      ({ startPage, endPage, pages } = r);
+    }
     const minutes = Math.max(1, Math.round(timer.elapsed / 60000));
     const s = {
       id: "m" + Date.now(), user: "me", kind: timer.kind, subject: timer.subject, title,
       author: document.getElementById("f-author")?.value.trim(),
-      pages: timer.kind === "lecture" ? Number(document.getElementById("f-pages").value) || undefined : undefined,
+      startPage, endPage, pages: pages || undefined,
       minutes, at: Date.now(), bravos: 0, comments: 0,
       note: document.getElementById("f-note").value.trim(),
     };
     store.mine = [...store.mine, s];
     clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null;
+    if (lect) timer.startPage = endPage;
     location.hash = "fil";
     toast(`Session publiée · ${fmtDur(minutes)}`);
   }
+});
+
+/* Pages lues = page de fin − page de début */
+function pagesRead() {
+  const s = document.getElementById("f-start"), e = document.getElementById("f-end");
+  if (!s || !e) return {};
+  const startPage = s.value === "" ? null : Number(s.value);
+  const endPage = e.value === "" ? null : Number(e.value);
+  if (startPage === null) return { error: "Indique la page de début", field: "f-start" };
+  if (endPage === null) return { error: "Indique la page de fin", field: "f-end" };
+  if (endPage < startPage) return { error: "La page de fin doit être après la page de début", field: "f-end" };
+  return { startPage, endPage, pages: endPage - startPage };
+}
+function updatePagesRead() {
+  const out = document.getElementById("pages-read");
+  if (!out) return;
+  const r = pagesRead();
+  const endFilled = document.getElementById("f-end").value !== "";
+  out.classList.toggle("muted", !!r.error);
+  out.textContent = !r.error ? `${r.pages} page${r.pages > 1 ? "s" : ""}`
+    : endFilled ? r.error : "—";
+}
+
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "f-title" && timer.kind === "lecture") {
+    timer.title = e.target.value;
+    const last = lastEndPage(e.target.value.trim());
+    const start = document.getElementById("f-start");
+    if (start && last != null) { start.value = last; timer.startPage = last; }
+  }
+  if (id === "f-author") timer.author = e.target.value;
+  if (id === "f-start") timer.startPage = e.target.value === "" ? null : Number(e.target.value);
+  if (id === "f-start" || id === "f-end") updatePagesRead();
 });
 
 window.addEventListener("hashchange", render);
