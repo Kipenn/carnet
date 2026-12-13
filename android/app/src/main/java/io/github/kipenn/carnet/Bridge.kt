@@ -1,9 +1,15 @@
 package io.github.kipenn.carnet
 
-import android.content.ComponentName
+import android.Manifest
+import android.app.AppOpsManager
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Process
 import android.provider.Settings
 import android.webkit.JavascriptInterface
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -14,14 +20,27 @@ class Bridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun setFocus(on: Boolean) {
         FocusState.active = on
+        val service = Intent(activity, FocusService::class.java)
+        if (on && usageGranted() && overlayGranted() && FocusState.blocked(activity).isNotEmpty()) {
+            askNotifications()
+            runCatching { ContextCompat.startForegroundService(activity, service) }
+        } else if (!on) {
+            activity.stopService(service)
+        }
     }
 
     @JavascriptInterface
-    fun state(): String = JSONObject()
-        .put("service", serviceEnabled())
-        .put("active", FocusState.active)
-        .put("blocked", JSONArray(FocusState.blocked(activity).toList()))
-        .toString()
+    fun state(): String {
+        val usage = usageGranted()
+        val overlay = overlayGranted()
+        return JSONObject()
+            .put("usage", usage)
+            .put("overlay", overlay)
+            .put("service", usage && overlay)
+            .put("active", FocusState.active)
+            .put("blocked", JSONArray(FocusState.blocked(activity).toList()))
+            .toString()
+    }
 
     /** Applis installées qu'on peut ouvrir depuis l'écran d'accueil, sauf Carnet. */
     @JavascriptInterface
@@ -42,30 +61,36 @@ class Bridge(private val activity: MainActivity) {
         FocusState.setBlocked(activity, (0 until arr.length()).map { arr.getString(it) }.toSet())
     }
 
+    /** Réglage « Accès aux données d'utilisation » : savoir quelle appli s'ouvre. */
     @JavascriptInterface
-    fun openAccessibilitySettings() {
-        activity.runOnUiThread {
-            runCatching { activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-        }
+    fun openUsageSettings() = open(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+
+    /** Réglage « Affichage par-dessus les autres applis » : pouvoir revenir sur Carnet. */
+    @JavascriptInterface
+    fun openOverlaySettings() = open(
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + activity.packageName))
+    )
+
+    private fun open(intent: Intent) {
+        activity.runOnUiThread { runCatching { activity.startActivity(intent) } }
     }
 
-    @JavascriptInterface
-    fun openAppSettings() {
-        activity.runOnUiThread {
-            runCatching {
-                activity.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                        .setData(android.net.Uri.fromParts("package", activity.packageName, null))
-                )
-            }
-        }
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        activity.runOnUiThread { activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) }
     }
 
-    private fun serviceEnabled(): Boolean {
-        val enabled = Settings.Secure.getString(
-            activity.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ) ?: return false
-        val me = ComponentName(activity, FocusService::class.java)
-        return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
+    private fun overlayGranted() = Settings.canDrawOverlays(activity)
+
+    private fun usageGranted(): Boolean {
+        val ops = activity.getSystemService(AppOpsManager::class.java) ?: return false
+        val mode = if (Build.VERSION.SDK_INT >= 29) {
+            ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), activity.packageName)
+        } else {
+            @Suppress("DEPRECATION")
+            ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), activity.packageName)
+        }
+        return mode == AppOpsManager.MODE_ALLOWED
     }
 }

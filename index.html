@@ -1270,9 +1270,17 @@ function focusCard() {
     `<div class="soon">Dans l'appli Android · <a class="link" href="${APK_URL}">Télécharger l'APK</a></div>`;
   const st = focusState();
   if (!st) return head(false, "Le mode focus ne répond pas. Redémarre l'appli.");
-  if (!st.service) return head(false, "Android demande d'activer « Mode focus de Carnet » dans les réglages d'accessibilité. Carnet voit seulement quelle appli s'ouvre.") + `
-    <div class="focus-actions"><button class="btn btn-primary btn-sm" data-focus-settings>Activer dans les réglages</button></div>
-    <p class="focus-note">Réglage grisé ? Ouvre les <button class="link-btn" data-focus-appinfo>infos de l'appli</button>, menu ⋮, « Autoriser les paramètres restreints », puis réessaie.</p>`;
+  if (!st.service) {
+    const step = (ok, label, attr) => ok
+      ? `<div class="focus-status live"><span class="dot"></span>${label} · autorisé</div>`
+      : `<button class="btn ${attr === "data-focus-usage" || st.usage ? "btn-primary" : "btn-secondary"} btn-sm" ${attr}>${label}</button>`;
+    return head(false, "Android demande deux autorisations : voir quelle appli s'ouvre, et revenir sur Carnet par-dessus. Carnet ne lit rien d'autre et n'envoie rien.") + `
+    <div class="focus-actions" style="flex-direction:column;align-items:flex-start">
+      ${step(st.usage, "1. Accès à l'utilisation", "data-focus-usage")}
+      ${step(st.overlay, "2. Affichage par-dessus les autres applis", "data-focus-overlay")}
+    </div>
+    <p class="focus-note">Dans chaque réglage, choisis Carnet et active-le, puis reviens ici.</p>`;
+  }
   const n = st.blocked.length;
   const running = !!timer.startedAt;
   const status = !n ? "Aucune appli choisie"
@@ -1318,6 +1326,7 @@ document.getElementById("dlg-apps").addEventListener("change", e => {
 document.getElementById("dlg-apps").addEventListener("close", e => {
   if (e.target.returnValue !== "save") return;
   NATIVE.setBlocked(JSON.stringify([...appsPicked]));
+  focusSync();
   refreshFocusCard();
   const n = appsPicked.size;
   toast(n ? `${n} appli${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""} pendant les sessions` : "Plus aucune appli bloquée");
@@ -1327,7 +1336,7 @@ window.carnetBlocked = label => {
   if (location.hash !== "#session") location.hash = "session";
   toast(`${label} reste fermée pendant ta session`);
 };
-window.carnetResume = () => refreshFocusCard();
+window.carnetResume = () => { focusSync(); refreshFocusCard(); };
 
 /* ---------- Routeur ---------- */
 const ROUTES = {
@@ -1413,8 +1422,8 @@ document.addEventListener("click", e => {
   }
   if (b.id === "add-book" || b.id === "add-book-empty") { openBookDialog(); return; }
   if (b.id === "edit-profile") { openProfileDialog(); return; }
-  if ("focusSettings" in b.dataset) { NATIVE.openAccessibilitySettings(); return; }
-  if ("focusAppinfo" in b.dataset) { NATIVE.openAppSettings(); return; }
+  if ("focusUsage" in b.dataset) { NATIVE.openUsageSettings(); return; }
+  if ("focusOverlay" in b.dataset) { NATIVE.openOverlaySettings(); return; }
   if ("focusApps" in b.dataset) { openAppsDialog(); return; }
   if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); return; }
   if (b.dataset.subject) {

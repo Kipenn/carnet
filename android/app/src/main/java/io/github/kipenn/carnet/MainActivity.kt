@@ -105,7 +105,10 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         // Appli fermée : plus aucun blocage
-        if (isFinishing) FocusState.active = false
+        if (isFinishing) {
+            FocusState.active = false
+            stopService(Intent(this, FocusService::class.java))
+        }
         web.destroy()
         super.onDestroy()
     }
