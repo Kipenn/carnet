@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Carnet</string>
     <string name="focus_channel">Session en cours</string>
+    <string name="widget_desc">Lance, mets en pause et termine une session de lecture ou d\'étude</string>
 </resources>

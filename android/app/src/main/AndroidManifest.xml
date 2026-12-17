@@ -37,6 +37,27 @@
             </intent-filter>
         </activity>
 
+        <!-- Fenêtre rapide du widget : s'ouvre seule, sans afficher toute l'appli -->
+        <activity
+            android:name=".SessionDialogActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Carnet.Dialog"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <receiver
+            android:name=".SessionWidget"
+            android:exported="false"
+            android:label="Session Carnet">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_session_info" />
+        </receiver>
+
         <service
             android:name=".FocusService"
             android:exported="false"

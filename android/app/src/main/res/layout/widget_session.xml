@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/w_card"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/w_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Carnet"
+        android:textColor="#7B7266"
+        android:textSize="12sp" />
+
+    <!-- Sans session -->
+    <LinearLayout
+        android:id="@+id/w_idle"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:text="Lancer une session"
+            android:textColor="#1F1B16"
+            android:textSize="17sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/w_lecture"
+                style="@style/WidgetButton.Primary"
+                android:layout_marginEnd="8dp"
+                android:text="Lecture" />
+
+            <TextView
+                android:id="@+id/w_etude"
+                style="@style/WidgetButton"
+                android:text="Étude" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Session en cours, en pause ou terminée -->
+    <LinearLayout
+        android:id="@+id/w_active"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/w_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#1F1B16"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/w_kind"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#5E554A"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Chronometer
+                android:id="@+id/w_chrono"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textColor="#1F1B16"
+                android:textSize="28sp" />
+
+            <TextView
+                android:id="@+id/w_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:textColor="#2F5D4A"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/w_left"
+                style="@style/WidgetButton"
+                android:layout_marginEnd="8dp"
+                android:text="Pause" />
+
+            <TextView
+                android:id="@+id/w_right"
+                style="@style/WidgetButton.Primary"
+                android:text="Terminer" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

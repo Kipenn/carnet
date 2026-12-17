@@ -104,13 +104,15 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        // Appli fermée : plus aucun blocage
-        if (isFinishing) {
-            FocusState.active = false
-            stopService(Intent(this, FocusService::class.java))
-        }
         web.destroy()
         super.onDestroy()
+    }
+
+    /** Android 13+ : la notification « Session en cours » demande l'accord de l'utilisateur. */
+    fun askNotifications() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) return
+        requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
     }
 
     companion object {

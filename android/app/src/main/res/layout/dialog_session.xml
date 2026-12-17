@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <TextView
+            android:id="@+id/d_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#1F1B16"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/d_sub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="#5E554A"
+            android:textSize="14sp" />
+
+        <!-- Démarrer -->
+        <LinearLayout
+            android:id="@+id/d_start"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView android:id="@+id/l_what" style="@style/DlgLabel" android:text="Livre" />
+            <AutoCompleteTextView
+                android:id="@+id/f_what"
+                style="@style/DlgInput"
+                android:completionThreshold="1"
+                android:inputType="textCapSentences" />
+
+            <TextView android:id="@+id/l_subject" style="@style/DlgLabel" android:text="Sujet" />
+            <Spinner
+                android:id="@+id/f_subject"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/dlg_input" />
+
+            <TextView android:id="@+id/l_start" style="@style/DlgLabel" android:text="Page de début" />
+            <EditText
+                android:id="@+id/f_start"
+                style="@style/DlgInput"
+                android:hint="Page où tu reprends"
+                android:inputType="number" />
+        </LinearLayout>
+
+        <!-- Terminer -->
+        <LinearLayout
+            android:id="@+id/d_finish"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView android:id="@+id/l_end" style="@style/DlgLabel" android:text="Page de fin" />
+            <EditText
+                android:id="@+id/f_end"
+                style="@style/DlgInput"
+                android:hint="Page où tu t'arrêtes"
+                android:inputType="number" />
+            <TextView
+                android:id="@+id/d_pages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="#2F5D4A"
+                android:textSize="14sp" />
+
+            <TextView style="@style/DlgLabel" android:text="Ce que tu retiens" />
+            <EditText
+                android:id="@+id/f_note"
+                style="@style/DlgInput"
+                android:layout_height="wrap_content"
+                android:gravity="top"
+                android:hint="Une idée, une citation, une question"
+                android:inputType="textMultiLine|textCapSentences"
+                android:minHeight="88dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp" />
+
+            <Switch
+                android:id="@+id/f_private"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:text="Session privée"
+                android:textColor="#1F1B16"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/d_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#B42318"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/d_secondary"
+                style="@style/WidgetButton"
+                android:layout_height="44dp"
+                android:layout_marginEnd="8dp" />
+
+            <TextView
+                android:id="@+id/d_primary"
+                style="@style/WidgetButton.Primary"
+                android:layout_height="44dp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -805,7 +805,7 @@ function loadBookIntoTimer(b) {
   timer.subject = b.subject; timer.startPage = b.page;
 }
 const timer = { kind: "lecture", subject: "roman", startedAt: null, elapsed: 0, tick: null,
-  title: "", author: "", startPage: null, vis: null };
+  title: "", author: "", startPage: null, vis: null, topic: "", stopped: false };
 { const b = store.library.find(x => x.status === "reading"); if (b) loadBookIntoTimer(b); }
 let addingSubject = false;
 function chipsHtml() {
@@ -848,7 +848,7 @@ function viewSession() {
       <div class="fields">
         <div class="field full">
           <label for="f-title">${lect ? "Livre" : "Ce que tu travailles"}</label>
-          <input class="input" id="f-title" value="${lect ? esc(timer.title) : ""}" placeholder="${lect ? "Titre, ou choisis dans ta bibliothèque" : "Chapitre, notion, exercice"}" ${lect ? 'list="books" autocomplete="off"' : ""}>
+          <input class="input" id="f-title" value="${esc(lect ? timer.title : timer.topic)}" placeholder="${lect ? "Titre, ou choisis dans ta bibliothèque" : "Chapitre, notion, exercice"}" ${lect ? 'list="books" autocomplete="off"' : ""}>
           ${lect ? `<datalist id="books">${store.library.filter(b => b.status !== "done").map(b => `<option value="${esc(b.title)}">${esc(b.author)}</option>`).join("")}</datalist>` : ""}
         </div>
         ${lect ? `
@@ -860,9 +860,9 @@ function viewSession() {
         </div>
       </div>
       <div class="clock" id="clock">${fmtClock(elapsedMs())}</div>
-      <div class="clock-sub" id="clock-sub">${timer.startedAt ? "En cours" : timer.elapsed ? "En pause" : "Prêt à démarrer"}</div>
+      <div class="clock-sub" id="clock-sub">${timer.startedAt ? "En cours" : timer.stopped ? "Terminée" : timer.elapsed ? "En pause" : "Prêt à démarrer"}</div>
       <div class="controls" id="controls"></div>
-      <div class="finish" id="finish" hidden>
+      <div class="finish" id="finish" ${timer.stopped ? "" : "hidden"}>
         <div class="fields" style="margin-top:0">
           ${lect ? `
           <div class="field"><label for="f-end">Page de fin</label><input class="input num" id="f-end" type="number" min="0" inputmode="numeric" placeholder="Page où tu t'arrêtes"></div>
@@ -1258,7 +1258,7 @@ function focusState() {
   try { return JSON.parse(NATIVE.state()); } catch { return null; }
 }
 function focusSync() {
-  if (NATIVE) NATIVE.setFocus(!!timer.startedAt);
+  if (NATIVE) NATIVE.refreshFocus();
 }
 function focusCard() {
   const head = (on, text) => `
@@ -1336,7 +1336,89 @@ window.carnetBlocked = label => {
   if (location.hash !== "#session") location.hash = "session";
   toast(`${label} reste fermée pendant ta session`);
 };
-window.carnetResume = () => { focusSync(); refreshFocusCard(); };
+window.carnetResume = () => {
+  const before = JSON.stringify(sessionSnapshot());
+  pullSession();
+  const changed = takePending() || JSON.stringify(sessionSnapshot()) !== before;
+  // On ne redessine que si le widget a changé quelque chose, pour ne pas effacer une saisie en cours
+  if (changed) render(); else refreshFocusCard();
+  focusSync();
+};
+
+/* ---------- Session partagée avec le widget Android ----------
+   Dans l'appli Android, le chrono vit côté Android : la page et le widget lisent la même session. */
+function sessionSnapshot() {
+  const active = timer.startedAt || timer.elapsed || timer.stopped;
+  if (!active) return null;
+  return { kind: timer.kind, subject: timer.subject, title: timer.kind === "lecture" ? timer.title : timer.topic,
+    author: timer.author || "", startPage: timer.startPage ?? null,
+    startedAt: timer.startedAt || 0, elapsed: timer.elapsed || 0, stopped: !!timer.stopped };
+}
+function pushSession() {
+  if (NATIVE) NATIVE.setSession(JSON.stringify(sessionSnapshot()));
+}
+function pullSession() {
+  if (!NATIVE) return;
+  let s = null;
+  try { s = JSON.parse(NATIVE.getSession()); } catch {}
+  clearInterval(timer.tick);
+  if (s) {
+    Object.assign(timer, { kind: s.kind, subject: SUBJECTS[s.subject] ? s.subject : "autre",
+      author: s.author || "", startPage: s.startPage ?? null,
+      startedAt: s.startedAt || null, elapsed: s.elapsed || 0, stopped: !!s.stopped });
+    if (s.kind === "lecture") timer.title = s.title || ""; else timer.topic = s.title || "";
+    if (timer.startedAt) startTick();
+  } else if (timer.startedAt || timer.elapsed || timer.stopped) {
+    // Session terminée depuis le widget
+    timer.startedAt = null; timer.elapsed = 0; timer.stopped = false; timer.topic = "";
+  }
+}
+/* Sessions publiées depuis le widget pendant que la page était fermée */
+function takePending() {
+  if (!NATIVE) return false;
+  let list = [];
+  try { list = JSON.parse(NATIVE.takePending()); } catch {}
+  if (!list.length) return false;
+  let doneTitle = null;
+  list.forEach(s => {
+    if (!SUBJECTS[s.subject]) s.subject = "autre";
+    if (commitSession(s)) doneTitle = s.title;
+  });
+  const next = store.library.find(b => b.status === "reading");
+  if (next && !timer.startedAt && !timer.elapsed) loadBookIntoTimer(next);
+  if (doneTitle) celebrateBook(findBook(doneTitle));
+  else toast(list.length > 1 ? `${list.length} sessions ajoutées depuis le widget`
+    : `Session du widget ajoutée · ${fmtDur(list[0].minutes)}`);
+  return true;
+}
+/* La fenêtre rapide du widget a besoin des livres et des sujets */
+function syncData() {
+  if (!NATIVE) return;
+  const order = { reading: 0, toread: 1 };
+  NATIVE.syncData(JSON.stringify({
+    books: store.library.filter(b => b.status !== "done")
+      .sort((a, b) => order[a.status] - order[b.status])
+      .map(b => ({ title: b.title, author: b.author || "", subject: b.subject, page: b.page ?? 0, total: b.total || 0 })),
+    subjects: Object.entries(SUBJECTS).map(([key, x]) => ({ key, label: x.label, group: x.group })),
+    defaultVis: store.profile.defaultVis || "public",
+  }));
+}
+
+/* Ajoute une session au fil et fait avancer la bibliothèque. Renvoie true si le livre est terminé. */
+function commitSession(s) {
+  store.mine = [...store.mine, s];
+  if (s.kind !== "lecture" || s.endPage == null) return false;
+  // La bibliothèque suit la page atteinte ; un livre inconnu y est ajouté « En cours »
+  const book = findBook(s.title);
+  if (!book) {
+    store.library = [...store.library, { id: "b" + Date.now(), title: s.title, author: s.author || "", subject: s.subject, total: null, page: s.endPage, status: "reading" }];
+    return false;
+  }
+  const finished = !!book.total && s.endPage >= book.total && book.status !== "done";
+  store.library = store.library.map(b => b.id === book.id
+    ? { ...b, page: s.endPage, status: finished ? "done" : b.status === "toread" ? "reading" : b.status } : b);
+  return finished;
+}
 
 /* ---------- Routeur ---------- */
 const ROUTES = {
@@ -1359,6 +1441,7 @@ function render() {
   document.getElementById("top-cta").style.visibility = key === "session" ? "hidden" : "visible";
   document.querySelectorAll("[data-route]").forEach(a => a.dataset.route === key ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   if (key === "session") renderControls();
+  syncData();
 }
 
 function toast(msg) {
@@ -1425,18 +1508,19 @@ document.addEventListener("click", e => {
   if ("focusUsage" in b.dataset) { NATIVE.openUsageSettings(); return; }
   if ("focusOverlay" in b.dataset) { NATIVE.openOverlaySettings(); return; }
   if ("focusApps" in b.dataset) { openAppsDialog(); return; }
-  if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); return; }
+  if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); pushSession(); return; }
   if (b.dataset.subject) {
     timer.subject = b.dataset.subject;
     document.querySelectorAll("[data-subject]").forEach(c => c.setAttribute("aria-pressed", c === b));
+    pushSession();
     return;
   }
   const sub = document.getElementById("clock-sub");
-  if (["start", "pause", "stop", "resume", "publish"].includes(b.id)) setTimeout(() => { focusSync(); refreshFocusCard(); });
-  if (b.id === "start") { timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls(); }
+  if (["start", "pause", "stop", "resume", "publish"].includes(b.id)) setTimeout(() => { pushSession(); refreshFocusCard(); });
+  if (b.id === "start") { timer.stopped = false; timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls(); }
   if (b.id === "pause") { timer.elapsed = elapsedMs(); timer.startedAt = null; sub.textContent = "En pause"; renderControls(); }
   if (b.id === "stop") {
-    timer.elapsed = elapsedMs(); timer.startedAt = null;
+    timer.elapsed = elapsedMs(); timer.startedAt = null; timer.stopped = true;
     sub.textContent = "Terminée";
     document.getElementById("finish").hidden = false;
     renderControls();
@@ -1444,7 +1528,7 @@ document.addEventListener("click", e => {
   }
   if (b.id === "resume") {
     document.getElementById("finish").hidden = true;
-    timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls();
+    timer.stopped = false; timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls();
   }
   if (b.id === "publish") {
     const title = document.getElementById("f-title").value.trim();
@@ -1465,21 +1549,9 @@ document.addEventListener("click", e => {
       note: document.getElementById("f-note").value.trim(),
       visibility: sessionVis(),
     };
-    store.mine = [...store.mine, s];
-    clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null; timer.vis = null;
-    let finished = false;
-    if (lect) {
-      // La bibliothèque suit la page atteinte ; un livre inconnu y est ajouté « En cours »
-      timer.startPage = endPage;
-      const book = findBook(title);
-      if (book) {
-        finished = !!book.total && endPage >= book.total && book.status !== "done";
-        store.library = store.library.map(b => b.id === book.id
-          ? { ...b, page: endPage, status: finished ? "done" : b.status === "toread" ? "reading" : b.status } : b);
-      } else {
-        store.library = [...store.library, { id: "b" + Date.now(), title, author: s.author || "", subject: s.subject, total: null, page: endPage, status: "reading" }];
-      }
-    }
+    clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null; timer.vis = null; timer.stopped = false; timer.topic = "";
+    const finished = commitSession(s);
+    if (lect) timer.startPage = endPage;
     location.hash = "fil";
     if (finished) {
       celebrateBook(findBook(title));
@@ -1526,9 +1598,11 @@ document.addEventListener("input", e => {
       document.querySelectorAll("[data-subject]").forEach(c => c.setAttribute("aria-pressed", c.dataset.subject === book.subject));
     }
   }
+  if (id === "f-title" && timer.kind !== "lecture") timer.topic = e.target.value;
   if (id === "f-author") timer.author = e.target.value;
   if (id === "f-start") timer.startPage = e.target.value === "" ? null : Number(e.target.value);
   if (id === "f-start" || id === "f-end") updatePagesRead();
+  if (["f-title", "f-author", "f-start"].includes(id)) pushSession();
 });
 
 document.addEventListener("keydown", e => {
@@ -1543,7 +1617,8 @@ document.addEventListener("keydown", e => {
 });
 
 window.addEventListener("hashchange", render);
-focusSync();
+pullSession();
+takePending();
 render();
 </script>
 </body>
