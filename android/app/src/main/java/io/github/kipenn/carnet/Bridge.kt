@@ -10,6 +10,10 @@ import org.json.JSONObject
 /** Ce que la page peut demander à Android, sous le nom window.CarnetAndroid. */
 class Bridge(private val activity: MainActivity) {
 
+    companion object {
+        @Volatile private var lastCheck = 0L
+    }
+
     /* ---- Session partagée avec le widget ---- */
 
     @JavascriptInterface
@@ -30,6 +34,45 @@ class Bridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun syncData(json: String) = SessionStore.setData(activity, json)
+
+    /* ---- Mises à jour ---- */
+
+    @JavascriptInterface
+    fun version(): String = "0.1." + Updater.currentVersion(activity)
+
+    /** Cherche une version plus récente ; si oui, appelle carnetUpdate({versionCode, versionName}) dans la page. */
+    @JavascriptInterface
+    fun checkUpdate() {
+        val now = System.currentTimeMillis()
+        if (now - lastCheck < 30 * 60_000) return
+        lastCheck = now
+        Thread {
+            val latest = Updater.latestIfNewer(activity) ?: return@Thread
+            activity.evalJs("window.carnetUpdate && window.carnetUpdate($latest)")
+        }.start()
+    }
+
+    /** Télécharge et ouvre l'installeur. La page suit l'avancement avec carnetUpdateState(état, %). */
+    @JavascriptInterface
+    fun installUpdate() {
+        if (!Updater.canInstall(activity)) {
+            activity.runOnUiThread { runCatching { Updater.openInstallPermission(activity) } }
+            state("permission")
+            return
+        }
+        Thread {
+            try {
+                val file = Updater.download(activity) { pct -> state("download", pct) }
+                activity.runOnUiThread { Updater.install(activity, file) }
+                state("install")
+            } catch (e: Exception) {
+                state("error")
+            }
+        }.start()
+    }
+
+    private fun state(s: String, pct: Int = 0) =
+        activity.evalJs("window.carnetUpdateState && window.carnetUpdateState('$s', $pct)")
 
     /* ---- Mode focus ---- */
 

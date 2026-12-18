@@ -380,6 +380,15 @@
     transition: opacity 200ms var(--ease), transform 200ms var(--ease); pointer-events: none; z-index: 20;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .update-bar {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(460px, calc(100vw - 32px)); z-index: 19;
+    display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 16px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, .08);
+  }
+  .update-bar[hidden] { display: none; }
+  .update-bar .t { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; font-weight: 500; }
+  .update-bar .t span { display: block; color: var(--text-3); font-size: 13px; line-height: 18px; font-weight: 400; }
+  .app-version { color: var(--text-3); font-size: 12px; margin: 32px 0 0; }
 
   .view { animation: enter 400ms var(--ease) both; }
   @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -422,6 +431,7 @@
     .tabbar a[aria-current="page"] { color: var(--text); }
     .tabbar a.rec svg.i { color: var(--accent); }
     .toast { bottom: 80px; }
+    .update-bar { bottom: 80px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -502,6 +512,7 @@
   </form>
 </dialog>
 
+<div class="update-bar" id="update-bar" role="status" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -1027,7 +1038,8 @@ function viewProfile() {
         <div class="card my-subjects" id="my-subjects">${mySubjectsHtml()}</div>
       </section>
     </div>
-  </div>`;
+  </div>
+  ${NATIVE && NATIVE.version ? `<p class="app-version mono">Carnet ${esc(NATIVE.version())}</p>` : ""}`;
 }
 
 /* Gestion des sujets personnels : renommer, supprimer */
@@ -1369,6 +1381,7 @@ window.carnetResume = () => {
   // On ne redessine que si le widget a changé quelque chose, pour ne pas effacer une saisie en cours
   if (changed) render(); else refreshFocusCard();
   focusSync();
+  checkUpdate();
 };
 
 /* ---------- Session partagée avec le widget Android ----------
@@ -1447,6 +1460,27 @@ function commitSession(s) {
     ? { ...b, page: s.endPage, status: finished ? "done" : b.status === "toread" ? "reading" : b.status } : b);
   return finished;
 }
+
+/* ---------- Mises à jour de l'appli Android ----------
+   Au démarrage, Android regarde sur GitHub s'il existe une version plus récente et appelle carnetUpdate. */
+let updateInfo = null, updateDismissed = false;
+function renderUpdateBar(state = "idle", pct = 0) {
+  const bar = document.getElementById("update-bar");
+  if (!updateInfo || updateDismissed) { bar.hidden = true; return; }
+  const [title, detail] = {
+    idle: ["Nouvelle version de Carnet", `Version ${esc(updateInfo.versionName || "")} · tes données restent`],
+    download: ["Téléchargement de la mise à jour", `${pct}${NBSP}%`],
+    permission: ["Autorise Carnet à installer des applis", "Puis reviens ici et touche de nouveau Mettre à jour"],
+    install: ["Presque fini", "Confirme « Mettre à jour » dans la fenêtre d'Android"],
+    error: ["Téléchargement impossible", "Vérifie ta connexion, puis réessaie"],
+  }[state];
+  bar.innerHTML = `<div class="t">${title}<span>${detail}</span></div>` + (state === "download" ? "" :
+    `<button class="btn btn-secondary btn-sm" data-update-later>Plus tard</button><button class="btn btn-primary btn-sm" data-update-go>Mettre à jour</button>`);
+  bar.hidden = false;
+}
+window.carnetUpdate = info => { updateInfo = info; renderUpdateBar(); };
+window.carnetUpdateState = (state, pct) => renderUpdateBar(state, pct);
+function checkUpdate() { if (NATIVE && NATIVE.checkUpdate) NATIVE.checkUpdate(); }
 
 /* ---------- Routeur ---------- */
 const ROUTES = {
@@ -1539,6 +1573,8 @@ document.addEventListener("click", e => {
   if ("focusUsage" in b.dataset) { NATIVE.openUsageSettings(); return; }
   if ("focusOverlay" in b.dataset) { NATIVE.openOverlaySettings(); return; }
   if ("focusAlarm" in b.dataset) { NATIVE.openExactAlarmSettings(); return; }
+  if ("updateGo" in b.dataset) { renderUpdateBar("download", 0); NATIVE.installUpdate(); return; }
+  if ("updateLater" in b.dataset) { updateDismissed = true; renderUpdateBar(); return; }
   if ("focusApps" in b.dataset) { openAppsDialog(); return; }
   if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); pushSession(); return; }
   if (b.dataset.subject) {
@@ -1662,6 +1698,7 @@ window.addEventListener("hashchange", render);
 pullSession();
 takePending();
 render();
+checkUpdate();
 </script>
 </body>
 </html>

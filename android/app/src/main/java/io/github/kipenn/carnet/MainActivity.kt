@@ -115,6 +115,9 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
     }
 
+    /** Exécute du JavaScript dans la page (depuis le fil principal). */
+    fun evalJs(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
+
     companion object {
         const val HOST = "appassets.androidplatform.net"
         const val EXTRA_BLOCKED = "blocked"

@@ -60,4 +60,6 @@ jobs:
             gh release create android --title "Carnet pour Android" --latest \
               --notes "Télécharge **carnet.apk** depuis ton téléphone Android, ouvre-le et autorise l'installation. Chaque nouvelle version remplace celle-ci au même endroit."
           fi
-          gh release upload android carnet.apk --clobber
+          # version.json : l'appli le lit au démarrage pour savoir s'il existe une version plus récente
+          echo "{\"versionCode\": ${{ github.run_number }}, \"versionName\": \"0.1.${{ github.run_number }}\"}" > version.json
+          gh release upload android carnet.apk version.json --clobber
