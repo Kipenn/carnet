@@ -6,10 +6,12 @@ import org.json.JSONObject
 
 /**
  * La session en cours, partagée entre la page web, le widget et la fenêtre rapide.
- * Format : {kind, subject, title, author, startPage, startedAt, elapsed, stopped}
+ * Format : {kind, subject, title, author, startPage, startedAt, elapsed, stopped, target, focus}
  *  - startedAt : heure de (re)démarrage en ms, 0 si le chrono est arrêté
  *  - elapsed   : temps déjà compté avant startedAt
  *  - stopped   : « Terminer » touché, la session attend d'être publiée
+ *  - target    : durée visée en minutes, 0 = libre ; le chrono s'arrête seul à la fin
+ *  - focus     : bloquer les applis choisies pendant cette session
  */
 object SessionStore {
 
@@ -22,6 +24,7 @@ object SessionStore {
     fun set(ctx: Context, s: JSONObject?) {
         prefs(ctx).edit().apply { if (s == null) remove("current") else putString("current", s.toString()) }.commit()
         FocusState.apply(ctx)
+        SessionEnd.schedule(ctx, s)
         SessionWidget.updateAll(ctx)
     }
 
@@ -33,11 +36,14 @@ object SessionStore {
         return s.optLong("elapsed") + if (started > 0) System.currentTimeMillis() - started else 0
     }
 
-    fun start(ctx: Context, kind: String, subject: String, title: String, author: String, startPage: Int?) {
+    fun targetMs(s: JSONObject) = s.optLong("target") * 60_000
+
+    fun start(ctx: Context, kind: String, subject: String, title: String, author: String, startPage: Int?, target: Int, focus: Boolean) {
         set(ctx, JSONObject()
             .put("kind", kind).put("subject", subject).put("title", title).put("author", author)
             .put("startPage", startPage ?: JSONObject.NULL)
-            .put("startedAt", System.currentTimeMillis()).put("elapsed", 0).put("stopped", false))
+            .put("startedAt", System.currentTimeMillis()).put("elapsed", 0).put("stopped", false)
+            .put("target", target).put("focus", focus))
     }
 
     fun pause(ctx: Context) {
@@ -54,7 +60,10 @@ object SessionStore {
 
     fun stop(ctx: Context) {
         val s = get(ctx) ?: return
-        set(ctx, s.put("elapsed", elapsedMs(s)).put("startedAt", 0).put("stopped", true))
+        var e = elapsedMs(s)
+        // Session minutée : on ne compte pas au-delà de la durée visée
+        if (targetMs(s) > 0) e = minOf(e, targetMs(s))
+        set(ctx, s.put("elapsed", e).put("startedAt", 0).put("stopped", true))
     }
 
     /* Sessions publiées depuis le widget : la page les ajoute au fil à sa prochaine ouverture */

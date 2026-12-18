@@ -51,6 +51,22 @@
                 style="@style/DlgInput"
                 android:hint="Page où tu reprends"
                 android:inputType="number" />
+
+            <TextView style="@style/DlgLabel" android:text="Durée" />
+            <Spinner
+                android:id="@+id/f_target"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@drawable/dlg_input" />
+
+            <Switch
+                android:id="@+id/f_focus"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="12dp"
+                android:text="Bloquer les applis pendant la session"
+                android:textColor="#1F1B16"
+                android:textSize="15sp" />
         </LinearLayout>
 
         <!-- Terminer -->
@@ -73,6 +89,12 @@
                 android:layout_marginTop="6dp"
                 android:textColor="#2F5D4A"
                 android:textSize="14sp" />
+
+            <TextView style="@style/DlgLabel" android:text="Temps réalisé (min)" />
+            <EditText
+                android:id="@+id/f_minutes"
+                style="@style/DlgInput"
+                android:inputType="number" />
 
             <TextView style="@style/DlgLabel" android:text="Ce que tu retiens" />
             <EditText

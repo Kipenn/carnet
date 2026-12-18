@@ -46,6 +46,7 @@ class Bridge(private val activity: MainActivity) {
             .put("service", usage && overlay)
             .put("active", FocusState.active)
             .put("blocked", JSONArray(FocusState.blocked(activity).toList()))
+            .put("exactAlarm", SessionEnd.canExact(activity))
             .toString()
     }
 
@@ -78,6 +79,13 @@ class Bridge(private val activity: MainActivity) {
     fun openOverlaySettings() = open(
         Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + activity.packageName))
     )
+
+    /** Réglage « Alarmes et rappels » : arrêter une session minutée pile à l'heure. */
+    @JavascriptInterface
+    fun openExactAlarmSettings() {
+        if (android.os.Build.VERSION.SDK_INT >= 31)
+            open(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + activity.packageName)))
+    }
 
     private fun open(intent: Intent) {
         activity.runOnUiThread { runCatching { activity.startActivity(intent) } }

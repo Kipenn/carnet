@@ -97,6 +97,17 @@ class SessionDialogActivity : Activity() {
             what.hint = "Chapitre, notion, exercice"
         }
 
+        // Durée : libre, ou compte à rebours qui arrête la session tout seul
+        val targets = listOf(0 to "Libre", 15 to "15 min", 25 to "25 min", 45 to "45 min", 60 to "1 h", 90 to "1 h 30", 120 to "2 h")
+        val targetSpinner = find<Spinner>(R.id.f_target)
+        targetSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, targets.map { it.second })
+
+        // Blocage : proposé seulement si des applis sont choisies et les autorisations données
+        val focus = find<Switch>(R.id.f_focus)
+        val focusReady = FocusState.blocked(this).isNotEmpty() && FocusState.usageGranted(this) && FocusState.overlayGranted(this)
+        focus.visibility = if (focusReady) View.VISIBLE else View.GONE
+        focus.isChecked = focusReady
+
         button(R.id.d_secondary, "Annuler") { finish() }
         button(R.id.d_primary, "Démarrer") {
             val title = what.text.toString().trim()
@@ -104,8 +115,10 @@ class SessionDialogActivity : Activity() {
             val page = start.text.toString().toIntOrNull()
             if (lect && page == null) return@button error("Indique la page de début")
             val subject = list.getOrNull(spinner.selectedItemPosition)?.key ?: "autre"
-            SessionStore.start(this, kind, subject, title, bookNamed(title)?.author ?: "", if (lect) page else null)
-            toast("Session lancée")
+            val target = targets[targetSpinner.selectedItemPosition.coerceAtLeast(0)].first
+            SessionStore.start(this, kind, subject, title, bookNamed(title)?.author ?: "", if (lect) page else null,
+                target, focusReady && focus.isChecked)
+            toast(if (target > 0) "Session lancée pour ${targets.first { it.first == target }.second}" else "Session lancée")
             finish()
         }
     }
@@ -128,6 +141,8 @@ class SessionDialogActivity : Activity() {
         find<TextView>(R.id.d_sub).text = listOf(title.ifBlank { SessionStore.subjectLabel(this, s.optString("subject")) },
             SessionStore.fmtDur(elapsed)).joinToString(" · ")
         listOf(R.id.l_end, R.id.f_end, R.id.d_pages).forEach { find<View>(it).visibility = if (lect) View.VISIBLE else View.GONE }
+        val minutesField = find<EditText>(R.id.f_minutes)
+        minutesField.setText(maxOf(1, Math.round(elapsed / 60000.0).toInt()).toString())
         val priv = find<Switch>(R.id.f_private)
         priv.isChecked = SessionStore.data(this).optString("defaultVis") == "private"
 
@@ -165,7 +180,9 @@ class SessionDialogActivity : Activity() {
                 if (startPage != null && endPage < startPage) return@button error("La page de fin doit être après la page de début")
                 pageCount = if (startPage != null) endPage - startPage else null
             }
-            val minutes = maxOf(1, Math.round(elapsed / 60000.0).toInt())
+            // Temps réalisé : proposé d'après le chrono, modifiable
+            val minutes = minutesField.text.toString().toIntOrNull()
+            if (minutes == null || minutes < 1) return@button error("Indique le temps réalisé, en minutes")
             val now = System.currentTimeMillis()
             val session = JSONObject()
                 .put("id", "m$now").put("user", "me")
@@ -179,8 +196,8 @@ class SessionDialogActivity : Activity() {
                 .put("visibility", if (priv.isChecked) "private" else "public")
             SessionStore.addPending(this, session)
             SessionStore.set(this, null)
-            toast(if (priv.isChecked) "Session enregistrée en privé · ${SessionStore.fmtDur(elapsed)}"
-                  else "Session publiée · ${SessionStore.fmtDur(elapsed)}")
+            val dur = SessionStore.fmtDur(minutes * 60_000L)
+            toast(if (priv.isChecked) "Session enregistrée en privé · $dur" else "Session publiée · $dur")
             finish()
         }
     }

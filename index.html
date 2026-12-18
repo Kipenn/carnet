@@ -207,6 +207,10 @@
   .chip[aria-pressed="true"] { border-color: var(--text); color: var(--text); background: var(--raised); }
   .clock { margin: 40px 0 8px; font: 400 72px/1 var(--mono); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
   .clock-sub { color: var(--text-3); font-size: 14px; }
+  .clock-bar { height: 4px; border-radius: 2px; background: var(--raised); margin: 12px 0 4px; max-width: 360px; overflow: hidden; }
+  .clock-bar > div { height: 100%; background: var(--accent); transition: width 250ms linear; }
+  .focus-check { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 14px; cursor: pointer; }
+  .focus-check input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
   .controls { display: flex; gap: 12px; margin-top: 32px; }
   .controls:empty { display: none; }
   .finish { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
@@ -805,7 +809,7 @@ function loadBookIntoTimer(b) {
   timer.subject = b.subject; timer.startPage = b.page;
 }
 const timer = { kind: "lecture", subject: "roman", startedAt: null, elapsed: 0, tick: null,
-  title: "", author: "", startPage: null, vis: null, topic: "", stopped: false };
+  title: "", author: "", startPage: null, vis: null, topic: "", stopped: false, target: 0, focus: true };
 { const b = store.library.find(x => x.status === "reading"); if (b) loadBookIntoTimer(b); }
 let addingSubject = false;
 function chipsHtml() {
@@ -830,6 +834,22 @@ const sessionVis = () => timer.vis ?? store.profile.defaultVis ?? "public";
 const visHint = v => v === "private"
   ? "Visible seulement par toi. Elle compte dans tes statistiques, pas dans le classement des amis"
   : "Visible par tes amis dans leur fil";
+/* Durée visée : le chrono devient un compte à rebours et s'arrête seul */
+const TARGETS = [[0, "Libre"], [15, "15 min"], [25, "25 min"], [45, "45 min"], [60, "1 h"], [90, "1 h 30"], [120, "2 h"]];
+function clockMs() { return timer.target ? Math.max(0, timer.target * 60000 - elapsedMs()) : elapsedMs(); }
+function progressPct() { return timer.target ? Math.min(100, elapsedMs() / (timer.target * 600)) : 0; }
+function doneMinutes() { return Math.max(1, Math.round(timer.elapsed / 60000)); }
+function clockSub() {
+  const goal = timer.target ? ` · objectif ${fmtDur(timer.target)}` : "";
+  return timer.startedAt ? `En cours${goal}` : timer.stopped ? "Terminée" : timer.elapsed ? `En pause${goal}` : timer.target ? `Compte à rebours de ${fmtDur(timer.target)}` : "Prêt à démarrer";
+}
+function endByTimer() {
+  clearInterval(timer.tick);
+  timer.elapsed = timer.target * 60000; timer.startedAt = null; timer.stopped = true;
+  pushSession(); refreshFocusCard();
+  if (location.hash === "#session") render(); else location.hash = "session";
+  toast(`Temps écoulé · ${fmtDur(timer.target)}`);
+}
 function elapsedMs() { return timer.elapsed + (timer.startedAt ? Date.now() - timer.startedAt : 0); }
 function fmtClock(ms) {
   const s = Math.floor(ms / 1000);
@@ -858,15 +878,19 @@ function viewSession() {
           <label>Sujet</label>
           <div class="chips" id="chips">${chipsHtml()}</div>
         </div>
+        <div class="field"><label for="f-target">Durée</label>
+          <select class="input" id="f-target">${TARGETS.map(([m, l]) => `<option value="${m}" ${timer.target === m ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       </div>
-      <div class="clock" id="clock">${fmtClock(elapsedMs())}</div>
-      <div class="clock-sub" id="clock-sub">${timer.startedAt ? "En cours" : timer.stopped ? "Terminée" : timer.elapsed ? "En pause" : "Prêt à démarrer"}</div>
+      <div class="clock" id="clock">${fmtClock(clockMs())}</div>
+      ${timer.target ? `<div class="clock-bar"><div id="clock-bar" style="width:${progressPct()}%"></div></div>` : ""}
+      <div class="clock-sub" id="clock-sub">${clockSub()}</div>
       <div class="controls" id="controls"></div>
       <div class="finish" id="finish" ${timer.stopped ? "" : "hidden"}>
         <div class="fields" style="margin-top:0">
           ${lect ? `
           <div class="field"><label for="f-end">Page de fin</label><input class="input num" id="f-end" type="number" min="0" inputmode="numeric" placeholder="Page où tu t'arrêtes"></div>
           <div class="field"><span class="label-like">Pages lues</span><span class="pages-read num" id="pages-read">—</span></div>` : ""}
+          <div class="field"><label for="f-minutes">Temps réalisé (min)</label><input class="input num" id="f-minutes" type="number" min="1" inputmode="numeric" value="${timer.stopped ? doneMinutes() : ""}"></div>
           <div class="field full">
             <label for="f-note">Ce que tu retiens</label>
             <textarea class="input" id="f-note" placeholder="Une idée, une citation, une question à creuser"></textarea>
@@ -1282,13 +1306,15 @@ function focusCard() {
     <p class="focus-note">Dans chaque réglage, choisis Carnet et active-le, puis reviens ici.</p>`;
   }
   const n = st.blocked.length;
-  const running = !!timer.startedAt;
+  const running = !!timer.startedAt && timer.focus !== false;
   const status = !n ? "Aucune appli choisie"
     : running ? `Actif · ${n} appli${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""}`
     : `${n} appli${n > 1 ? "s" : ""} bloquée${n > 1 ? "s" : ""} dès le démarrage du chrono`;
   return head(running && n > 0, "Tant que le chrono tourne, ouvrir une de ces applis te ramène ici. La pause les libère.") + `
     <div class="focus-status${running && n ? " live" : ""}"><span class="dot"></span>${status}</div>
-    <div class="focus-actions"><button class="btn btn-secondary btn-sm" data-focus-apps>${n ? "Modifier la liste" : "Choisir les applis"}</button></div>`;
+    ${n ? `<label class="focus-check"><input type="checkbox" id="f-focus" ${timer.focus !== false ? "checked" : ""}>Bloquer pendant cette session</label>` : ""}
+    <div class="focus-actions"><button class="btn btn-secondary btn-sm" data-focus-apps>${n ? "Modifier la liste" : "Choisir les applis"}</button></div>
+    ${st.exactAlarm === false ? `<p class="focus-note">Pour que les sessions minutées s'arrêtent pile à l'heure, même écran éteint : <button class="link-btn" data-focus-alarm>autoriser les alarmes précises</button></p>` : ""}`;
 }
 function refreshFocusCard() {
   const c = document.getElementById("focus-card");
@@ -1352,7 +1378,8 @@ function sessionSnapshot() {
   if (!active) return null;
   return { kind: timer.kind, subject: timer.subject, title: timer.kind === "lecture" ? timer.title : timer.topic,
     author: timer.author || "", startPage: timer.startPage ?? null,
-    startedAt: timer.startedAt || 0, elapsed: timer.elapsed || 0, stopped: !!timer.stopped };
+    startedAt: timer.startedAt || 0, elapsed: timer.elapsed || 0, stopped: !!timer.stopped,
+    target: timer.target || 0, focus: timer.focus !== false };
 }
 function pushSession() {
   if (NATIVE) NATIVE.setSession(JSON.stringify(sessionSnapshot()));
@@ -1365,12 +1392,13 @@ function pullSession() {
   if (s) {
     Object.assign(timer, { kind: s.kind, subject: SUBJECTS[s.subject] ? s.subject : "autre",
       author: s.author || "", startPage: s.startPage ?? null,
-      startedAt: s.startedAt || null, elapsed: s.elapsed || 0, stopped: !!s.stopped });
+      startedAt: s.startedAt || null, elapsed: s.elapsed || 0, stopped: !!s.stopped,
+      target: s.target || 0, focus: s.focus !== false });
     if (s.kind === "lecture") timer.title = s.title || ""; else timer.topic = s.title || "";
     if (timer.startedAt) startTick();
   } else if (timer.startedAt || timer.elapsed || timer.stopped) {
     // Session terminée depuis le widget
-    timer.startedAt = null; timer.elapsed = 0; timer.stopped = false; timer.topic = "";
+    timer.startedAt = null; timer.elapsed = 0; timer.stopped = false; timer.topic = ""; timer.target = 0; timer.focus = true;
   }
 }
 /* Sessions publiées depuis le widget pendant que la page était fermée */
@@ -1453,8 +1481,11 @@ function toast(msg) {
 function startTick() {
   clearInterval(timer.tick);
   timer.tick = setInterval(() => {
+    if (timer.target && timer.startedAt && elapsedMs() >= timer.target * 60000) return endByTimer();
     const c = document.getElementById("clock");
-    if (c) c.textContent = fmtClock(elapsedMs());
+    if (c) c.textContent = fmtClock(clockMs());
+    const bar = document.getElementById("clock-bar");
+    if (bar) bar.style.width = progressPct() + "%";
   }, 250);
 }
 
@@ -1507,6 +1538,7 @@ document.addEventListener("click", e => {
   if (b.id === "edit-profile") { openProfileDialog(); return; }
   if ("focusUsage" in b.dataset) { NATIVE.openUsageSettings(); return; }
   if ("focusOverlay" in b.dataset) { NATIVE.openOverlaySettings(); return; }
+  if ("focusAlarm" in b.dataset) { NATIVE.openExactAlarmSettings(); return; }
   if ("focusApps" in b.dataset) { openAppsDialog(); return; }
   if (b.dataset.kind) { timer.kind = b.dataset.kind; timer.subject = b.dataset.kind === "lecture" ? "roman" : "maths"; render(); pushSession(); return; }
   if (b.dataset.subject) {
@@ -1517,18 +1549,19 @@ document.addEventListener("click", e => {
   }
   const sub = document.getElementById("clock-sub");
   if (["start", "pause", "stop", "resume", "publish"].includes(b.id)) setTimeout(() => { pushSession(); refreshFocusCard(); });
-  if (b.id === "start") { timer.stopped = false; timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls(); }
-  if (b.id === "pause") { timer.elapsed = elapsedMs(); timer.startedAt = null; sub.textContent = "En pause"; renderControls(); }
+  if (b.id === "start") { timer.stopped = false; timer.startedAt = Date.now(); startTick(); sub.textContent = clockSub(); renderControls(); }
+  if (b.id === "pause") { timer.elapsed = elapsedMs(); timer.startedAt = null; sub.textContent = clockSub(); renderControls(); }
   if (b.id === "stop") {
     timer.elapsed = elapsedMs(); timer.startedAt = null; timer.stopped = true;
     sub.textContent = "Terminée";
     document.getElementById("finish").hidden = false;
     renderControls();
+    document.getElementById("f-minutes").value = doneMinutes();
     document.getElementById("f-note").focus();
   }
   if (b.id === "resume") {
     document.getElementById("finish").hidden = true;
-    timer.stopped = false; timer.startedAt = Date.now(); startTick(); sub.textContent = "En cours"; renderControls();
+    timer.stopped = false; timer.startedAt = Date.now(); startTick(); sub.textContent = clockSub(); renderControls();
   }
   if (b.id === "publish") {
     const title = document.getElementById("f-title").value.trim();
@@ -1540,7 +1573,8 @@ document.addEventListener("click", e => {
       if (r.error) { document.getElementById(r.field).focus(); toast(r.error); return; }
       ({ startPage, endPage, pages } = r);
     }
-    const minutes = Math.max(1, Math.round(timer.elapsed / 60000));
+    const minutes = Number(document.getElementById("f-minutes").value);
+    if (!Number.isInteger(minutes) || minutes < 1) { document.getElementById("f-minutes").focus(); toast("Indique le temps réalisé, en minutes"); return; }
     const s = {
       id: "m" + Date.now(), user: "me", kind: timer.kind, subject: timer.subject, title,
       author: document.getElementById("f-author")?.value.trim(),
@@ -1549,7 +1583,7 @@ document.addEventListener("click", e => {
       note: document.getElementById("f-note").value.trim(),
       visibility: sessionVis(),
     };
-    clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null; timer.vis = null; timer.stopped = false; timer.topic = "";
+    clearInterval(timer.tick); timer.elapsed = 0; timer.startedAt = null; timer.vis = null; timer.stopped = false; timer.topic = ""; timer.target = 0; timer.focus = true;
     const finished = commitSession(s);
     if (lect) timer.startPage = endPage;
     location.hash = "fil";
@@ -1585,6 +1619,14 @@ function updatePagesRead() {
     : endFilled ? r.error : "—";
 }
 
+document.addEventListener("change", e => {
+  if (e.target.id === "f-target") {
+    timer.target = Number(e.target.value);
+    if (timer.target && timer.startedAt && elapsedMs() >= timer.target * 60000) return endByTimer();
+    render(); pushSession();
+  }
+  if (e.target.id === "f-focus") { timer.focus = e.target.checked; pushSession(); refreshFocusCard(); }
+});
 document.addEventListener("input", e => {
   const id = e.target.id;
   if (id === "f-title" && timer.kind === "lecture") {

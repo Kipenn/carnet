@@ -29,7 +29,8 @@ object FocusState {
 
     /** Démarre ou arrête le service de blocage selon l'état de la session. */
     fun apply(ctx: Context) {
-        active = SessionStore.isRunning(ctx)
+        val s = SessionStore.get(ctx)
+        active = s != null && SessionStore.running(s) && s.optBoolean("focus", true)
         val service = Intent(ctx, FocusService::class.java)
         if (active && usageGranted(ctx) && overlayGranted(ctx) && blocked(ctx).isNotEmpty()) {
             runCatching { ContextCompat.startForegroundService(ctx, service) }

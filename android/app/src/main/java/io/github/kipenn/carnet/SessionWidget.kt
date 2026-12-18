@@ -6,22 +6,25 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Bundle
 import android.os.SystemClock
+import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 
 /**
- * Widget d'écran d'accueil.
+ * Widget d'écran d'accueil, de 2×2 à toute la largeur.
  *  - Sans session : boutons Lecture et Étude, qui ouvrent la fenêtre rapide.
- *  - Session en cours : titre, chrono qui défile seul, Pause et Terminer.
+ *  - Session en cours : titre, chrono (ou compte à rebours), Pause et Terminer.
  *  - Session terminée : Reprendre et Publier.
  */
 class SessionWidget : AppWidgetProvider() {
 
-    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) {
-        val views = build(ctx)
-        ids.forEach { mgr.updateAppWidget(it, views) }
-    }
+    override fun onUpdate(ctx: Context, mgr: AppWidgetManager, ids: IntArray) = updateAll(ctx)
+
+    // Avant Android 12, on choisit la version à chaque redimensionnement
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: Bundle) = updateAll(ctx)
 
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
@@ -34,15 +37,25 @@ class SessionWidget : AppWidgetProvider() {
     companion object {
         private const val ACTION_PAUSE = "io.github.kipenn.carnet.PAUSE"
         private const val ACTION_RESUME = "io.github.kipenn.carnet.RESUME"
+        private const val SMALL_MAX_WIDTH_DP = 170
 
         fun updateAll(ctx: Context) {
             val mgr = AppWidgetManager.getInstance(ctx)
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, SessionWidget::class.java))
-            if (ids.isNotEmpty()) mgr.updateAppWidget(ids, build(ctx))
+            for (id in ids) {
+                val views = if (Build.VERSION.SDK_INT >= 31) {
+                    // Android choisit la plus grande version qui tient dans la taille du widget
+                    RemoteViews(mapOf(SizeF(100f, 100f) to build(ctx, true), SizeF(SMALL_MAX_WIDTH_DP.toFloat(), 100f) to build(ctx, false)))
+                } else {
+                    val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
+                    build(ctx, w < SMALL_MAX_WIDTH_DP)
+                }
+                mgr.updateAppWidget(id, views)
+            }
         }
 
-        private fun build(ctx: Context): RemoteViews {
-            val v = RemoteViews(ctx.packageName, R.layout.widget_session)
+        private fun build(ctx: Context, small: Boolean): RemoteViews {
+            val v = RemoteViews(ctx.packageName, if (small) R.layout.widget_session_small else R.layout.widget_session)
             val s = SessionStore.get(ctx)
             v.setOnClickPendingIntent(R.id.w_head, openApp(ctx))
 
@@ -60,28 +73,43 @@ class SessionWidget : AppWidgetProvider() {
             val subject = SessionStore.subjectLabel(ctx, s.optString("subject"))
             val title = s.optString("title")
             v.setTextViewText(R.id.w_title, if (title.isNotBlank()) title else subject)
-            v.setTextViewText(R.id.w_kind, (if (kind == "lecture") "Lecture" else "Étude") + " · " + subject)
+            if (!small) v.setTextViewText(R.id.w_kind, (if (kind == "lecture") "Lecture" else "Étude") + " · " + subject)
 
             val running = SessionStore.running(s)
             val stopped = s.optBoolean("stopped")
-            // Le chrono du widget défile tout seul à partir de cette base, sans mise à jour chaque seconde
-            val base = SystemClock.elapsedRealtime() - SessionStore.elapsedMs(s)
-            v.setChronometer(R.id.w_chrono, base, null, running)
+            val target = SessionStore.targetMs(s)
+            val elapsed = SessionStore.elapsedMs(s)
+            // Le chrono défile tout seul à partir d'une base, sans mise à jour chaque seconde.
+            // Session minutée : compte à rebours jusqu'à la durée visée.
+            if (target > 0 && !stopped) {
+                v.setChronometer(R.id.w_chrono, SystemClock.elapsedRealtime() + (target - elapsed), null, running)
+                v.setChronometerCountDown(R.id.w_chrono, true)
+            } else {
+                v.setChronometer(R.id.w_chrono, SystemClock.elapsedRealtime() - elapsed, null, running)
+                v.setChronometerCountDown(R.id.w_chrono, false)
+            }
+            val goal = if (target > 0 && !stopped) " · " + SessionStore.fmtDur(target) else ""
             v.setTextViewText(R.id.w_status, when {
-                running -> "En cours"
+                running -> "En cours$goal"
                 stopped -> "Terminée"
-                else -> "En pause"
+                else -> "En pause$goal"
             })
 
-            if (running) {
-                v.setTextViewText(R.id.w_left, "Pause")
-                v.setOnClickPendingIntent(R.id.w_left, broadcast(ctx, ACTION_PAUSE))
+            val left = if (running) broadcast(ctx, ACTION_PAUSE) else broadcast(ctx, ACTION_RESUME)
+            val right = dialog(ctx, SessionDialogActivity.MODE_FINISH, kind, 3)
+            v.setOnClickPendingIntent(R.id.w_left, left)
+            v.setOnClickPendingIntent(R.id.w_right, right)
+            if (small) {
+                v.setImageViewResource(R.id.w_left, if (running) R.drawable.w_ic_pause else R.drawable.w_ic_play)
+                v.setInt(R.id.w_left, "setColorFilter", 0xFF1F1B16.toInt())
+                v.setImageViewResource(R.id.w_right, if (stopped) R.drawable.w_ic_check else R.drawable.w_ic_stop)
+                v.setInt(R.id.w_right, "setColorFilter", 0xFFFFFFFF.toInt())
+                v.setContentDescription(R.id.w_left, if (running) "Pause" else "Reprendre")
+                v.setContentDescription(R.id.w_right, if (stopped) "Publier" else "Terminer")
             } else {
-                v.setTextViewText(R.id.w_left, "Reprendre")
-                v.setOnClickPendingIntent(R.id.w_left, broadcast(ctx, ACTION_RESUME))
+                v.setTextViewText(R.id.w_left, if (running) "Pause" else "Reprendre")
+                v.setTextViewText(R.id.w_right, if (stopped) "Publier" else "Terminer")
             }
-            v.setTextViewText(R.id.w_right, if (stopped) "Publier" else "Terminer")
-            v.setOnClickPendingIntent(R.id.w_right, dialog(ctx, SessionDialogActivity.MODE_FINISH, kind, 3))
             return v
         }
 

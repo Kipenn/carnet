@@ -55,6 +55,12 @@ class FocusService : Service() {
             stopSelf()
             return
         }
+        SessionStore.get(this)?.let { s ->
+            if (SessionStore.targetMs(s) > 0 && SessionStore.elapsedMs(s) >= SessionStore.targetMs(s)) {
+                SessionEnd.end(this)
+                return
+            }
+        }
         val usm = getSystemService(UsageStatsManager::class.java) ?: return
         val now = System.currentTimeMillis()
         val events = usm.queryEvents(lastCheck, now)
